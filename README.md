@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/site/src/assets/app-icon.png" width="120" height="120" alt="Vayu Browser App Icon" />
+<img src="assets/brand/vayu/vayu-logo.png" width="128" height="128" alt="Vayu Browser App Icon" />
 
 # Vayu Browser
 
