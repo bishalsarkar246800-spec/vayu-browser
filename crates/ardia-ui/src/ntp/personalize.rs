@@ -1,49 +1,127 @@
-use crate::primitives::a11y::Accessible;
-use crate::scale::px;
 use ardia_state::model::{SidebarSide, TabLayout};
 use ardia_state::settings::SettingsPatch;
 use ardia_state::{Action, ProfileId, ProfilePatch, WindowId};
-use ardia_theme::ProfileColor;
+use ardia_theme::vayu::{
+    DEEP_PINE_TEAL, IMPASTO_INK, IMPASTO_MUTED, OBSIDIAN_INK, OBSIDIAN_MUTED, OCHRE_GOLD,
+    SAGE_OLIVE,
+};
+use ardia_theme::{ProfileColor, RgbaColor};
 use gpui::{
-    AnyElement, App, ElementId, Hsla, IntoElement, MouseButton, ParentElement, RenderOnce,
-    SharedString, Styled, Window, div, prelude::*, rgba,
+    AnyElement, App, BoxShadow, ElementId, FontWeight, Hsla, IntoElement, MouseButton,
+    ParentElement, RenderOnce, SharedString, Styled, Window, div, linear_color_stop,
+    linear_gradient, point, prelude::*, rgba,
 };
 
 use crate::look::Palette;
 use crate::msg::{Emit, Msg};
+use crate::primitives::a11y::Accessible;
 use crate::primitives::controls::{Segmented, tooltip};
+use crate::primitives::glass::vayu_liquid_glass_panel;
 use crate::primitives::icons::{Icon, icon};
+use crate::primitives::text_input::TextInput;
 use crate::primitives::theme_bridge::hsla;
+use crate::scale::px;
+use crate::vayu::touch_grass::{PINE_TEAL_GLOW, SUNSET_CORAL, vayu_luminous_ring};
 use crate::window::chrome::Chrome;
 
 pub const INSET: f32 = 16.0;
 pub const BUTTON: f32 = 30.0;
 pub const GLYPH: f32 = 14.0;
 pub const GLYPH_DROP: f32 = 1.5;
-pub const PANEL_WIDTH: f32 = 432.0;
+pub const PANEL_WIDTH: f32 = 412.0;
 pub const PANEL_PRIORITY: usize = 3;
 pub const PANEL_RADIUS: f32 = 16.0;
-pub const PANEL_GAP_ABOVE_BUTTON: f32 = 8.0;
-pub const PANEL_PAD: f32 = 16.0;
-pub const SWATCH: f32 = 28.0;
-pub const SWATCH_GAP: f32 = 4.0;
-pub const SWATCH_RING: f32 = 2.0;
-pub const SWATCH_INSET: f32 = 2.0;
-pub const LAYOUT_PREVIEW: f32 = 64.0;
-pub const OFF_OPACITY: f32 = 0.4;
+pub const PANEL_GAP_ABOVE_BUTTON: f32 = 10.0;
+pub const PANEL_PAD: f32 = 18.0;
+pub const SWATCH: f32 = 30.0;
+pub const SWATCH_GAP: f32 = 10.0;
+pub const LAYOUT_PREVIEW: f32 = 58.0;
+pub const OFF_OPACITY: f32 = 0.42;
 pub const TITLE: &str = "Make it yours";
-pub const SUBTITLE: &str = "Pick the theme color and layout that feel right for you.";
-pub const LAYOUTS: &str = "Choose how you would like to view your tabs:";
-pub const SIDE: &str = "Sidebar on the";
+pub const SUBTITLE: &str = "Craft your painterly pigment, glass depth, and tab layout.";
+pub const LAYOUTS: &str = "Navigation Layout";
+pub const SIDE: &str = "Sidebar edge";
+
+#[derive(Clone, Copy)]
+pub struct VayuPigment {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub hex: &'static str,
+    pub rgb: RgbaColor,
+    pub preset: ProfileColor,
+}
+
+pub const VAYU_PIGMENTS: [VayuPigment; 7] = [
+    VayuPigment {
+        id: "pine-canopy",
+        name: "Pine Canopy",
+        hex: "#28594E",
+        rgb: RgbaColor::rgb8(40, 89, 78),
+        preset: ProfileColor::Green,
+    },
+    VayuPigment {
+        id: "sunset-vermilion",
+        name: "Sunset Vermilion",
+        hex: "#E87A54",
+        rgb: RgbaColor::rgb8(232, 122, 84),
+        preset: ProfileColor::Red,
+    },
+    VayuPigment {
+        id: "ochre-sun",
+        name: "Ochre Sun",
+        hex: "#E5B54F",
+        rgb: RgbaColor::rgb8(229, 181, 79),
+        preset: ProfileColor::Yellow,
+    },
+    VayuPigment {
+        id: "sage-impasto",
+        name: "Sage Impasto",
+        hex: "#6E8B57",
+        rgb: RgbaColor::rgb8(110, 139, 87),
+        preset: ProfileColor::Blue,
+    },
+    VayuPigment {
+        id: "mist-horizon",
+        name: "Mist Horizon",
+        hex: "#7FA6B8",
+        rgb: RgbaColor::rgb8(127, 166, 184),
+        preset: ProfileColor::Purple,
+    },
+    VayuPigment {
+        id: "warm-canvas",
+        name: "Warm Canvas",
+        hex: "#EAE2D3",
+        rgb: RgbaColor::rgb8(234, 226, 211),
+        preset: ProfileColor::Orange,
+    },
+    VayuPigment {
+        id: "obsidian-glass",
+        name: "Obsidian Glass",
+        hex: "#141817",
+        rgb: RgbaColor::rgb8(20, 24, 23),
+        preset: ProfileColor::Neutral,
+    },
+];
+
+pub fn parse_hex_color(raw: &str) -> Option<RgbaColor> {
+    let clean = raw.trim().trim_start_matches('#');
+    if clean.len() != 6 {
+        return None;
+    }
+    let r = u8::from_str_radix(&clean[0..2], 16).ok()?;
+    let g = u8::from_str_radix(&clean[2..4], 16).ok()?;
+    let b = u8::from_str_radix(&clean[4..6], 16).ok()?;
+    Some(RgbaColor::rgb8(r, g, b))
+}
 
 struct PersonalizeUi {
     open: bool,
-    selected: usize,
+    hex_open: bool,
     focus: gpui::FocusHandle,
 }
 
 #[derive(Clone, Copy)]
-struct OnboardingInk {
+struct StudioInk {
     title: Hsla,
     subtitle: Hsla,
     tile: Hsla,
@@ -55,31 +133,31 @@ struct OnboardingInk {
     track: Hsla,
 }
 
-fn onboarding_ink(dark: bool) -> OnboardingInk {
+fn studio_ink(dark: bool) -> StudioInk {
     let c = |value: u32| Hsla::from(rgba(value));
     if dark {
-        OnboardingInk {
-            title: c(0xFFFFFFFF),
-            subtitle: c(0xFFFFFF99),
-            tile: c(0xFFFFFF0F),
-            tile_lit: c(0xFFFFFF1A),
-            tile_border: c(0xFFFFFF12),
-            tile_border_selected: c(0xFFFFFF57),
+        StudioInk {
+            title: hsla(OBSIDIAN_INK),
+            subtitle: hsla(OBSIDIAN_MUTED),
+            tile: c(0xFFFFFF0D),
+            tile_lit: c(0xFFFFFF18),
+            tile_border: c(0xFFFFFF18),
+            tile_border_selected: hsla(OCHRE_GOLD.with_alpha(0.65)),
             preview: c(0xFFFFFF0A),
-            preview_border: c(0xFFFFFF1A),
-            track: c(0xFFFFFF1F),
+            preview_border: c(0xFFFFFF1C),
+            track: c(0xFFFFFF2A),
         }
     } else {
-        OnboardingInk {
-            title: c(0x000000FF),
-            subtitle: c(0x00000099),
-            tile: c(0xFFFFFFE6),
-            tile_lit: c(0x00000009),
-            tile_border: c(0x0000000F),
-            tile_border_selected: c(0x0000004D),
-            preview: c(0x00000006),
-            preview_border: c(0x00000012),
-            track: c(0x00000014),
+        StudioInk {
+            title: hsla(IMPASTO_INK),
+            subtitle: hsla(IMPASTO_MUTED),
+            tile: c(0xFFFFFFB8),
+            tile_lit: c(0xFFFFFFE6),
+            tile_border: hsla(DEEP_PINE_TEAL.with_alpha(0.14)),
+            tile_border_selected: hsla(DEEP_PINE_TEAL.with_alpha(0.55)),
+            preview: hsla(DEEP_PINE_TEAL.with_alpha(0.05)),
+            preview_border: hsla(DEEP_PINE_TEAL.with_alpha(0.14)),
+            track: hsla(DEEP_PINE_TEAL.with_alpha(0.24)),
         }
     }
 }
@@ -90,13 +168,11 @@ pub struct PersonalizeCorner {
     profile: Option<ProfileId>,
     chosen: Option<ProfileColor>,
     stored: Option<ardia_theme::ProfileTheme>,
-    swatch: ardia_theme::RgbaColor,
-    host: std::sync::Arc<dyn crate::host::UiHost>,
     layout: TabLayout,
     side: SidebarSide,
+    glass_tint_with_theme: bool,
+    glass_tint_amount: f64,
     dark: bool,
-    app_dark: bool,
-    follows_app: bool,
     p: Palette,
     emit: Emit,
 }
@@ -106,46 +182,80 @@ impl PersonalizeCorner {
         let profile = c.window.profile_id.clone();
         let shown = c.state.profile(profile.as_str());
         let stored = shown.and_then(|p| p.theme.as_deref().cloned());
-        let swatch = shown.map_or(c.look.theme.roles.accent, |p| {
-            p.color.preset().spec().swatch
-        });
-        let chosen = c
-            .state
-            .profile(profile.as_str())
-            .map(|shown| shown.color.preset());
+        let chosen = shown.map(|p| p.color.preset());
         PersonalizeCorner {
             window: c.window.id.clone(),
-            profile: c.state.profile(profile.as_str()).map(|_| profile),
+            profile: shown.map(|_| profile),
             chosen,
             stored,
-            swatch,
-            host: std::sync::Arc::clone(c.host),
             layout: c.state.tab_layout(c.window.id.as_str()),
             side: c.state.settings.sidebar_side,
+            glass_tint_with_theme: c.state.settings.glass_tint_with_theme,
+            glass_tint_amount: c.state.settings.glass_tint_amount,
             dark: c.look.dark,
-            app_dark: c.look.app_dark(c.state),
-            follows_app: c.state.settings.spaces_follow_appearance,
             p: *c.p,
             emit: c.emit.clone(),
         }
     }
 }
 
-fn swatch(
-    color: ProfileColor,
+fn apply_pigment(
+    emit: &Emit,
+    profile: Option<ProfileId>,
+    preset: Option<ProfileColor>,
+    rgb: RgbaColor,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let Some(profile) = profile else {
+        return;
+    };
+    let theme = crate::theme_editor::preset_starting_theme(rgb);
+    emit.send(
+        Msg::Store(Action::UpdateProfile {
+            profile,
+            patch: ProfilePatch {
+                color: preset,
+                theme: Some(Some(std::sync::Arc::new(theme))),
+                ..ProfilePatch::default()
+            },
+        }),
+        window,
+        cx,
+    );
+}
+
+fn pigment_matches(corner: &PersonalizeCorner, pigment: VayuPigment) -> bool {
+    if let Some(stored) = corner.stored.as_ref()
+        && let Some(first) = stored.look.stops.first().map(|stop| stop.color.to_rgba())
+    {
+        return (first.r - pigment.rgb.r).abs() < 0.04
+            && (first.g - pigment.rgb.g).abs() < 0.04
+            && (first.b - pigment.rgb.b).abs() < 0.04;
+    }
+    corner.chosen == Some(pigment.preset)
+}
+
+fn pigment_orb(
+    pigment: VayuPigment,
     selected: bool,
+    dark: bool,
     profile: Option<ProfileId>,
     emit: &Emit,
     p: &Palette,
 ) -> AnyElement {
-    let fill = hsla(color.spec().swatch);
+    let fill = hsla(pigment.rgb);
+    let rim = hsla(if dark {
+        RgbaColor::white(0.32)
+    } else {
+        DEEP_PINE_TEAL.with_alpha(0.22)
+    });
     let emit = emit.clone();
+    let tip = format!("{} ({})", pigment.name, pigment.hex);
     div()
-        .id(SharedString::from(format!(
-            "personalize-color:{}",
-            color.key()
-        )))
-        .debug_selector(move || format!("personalize-color:{}", color.key()))
+        .id(SharedString::from(format!("personalize-color:{}", pigment.id)))
+        .debug_selector(move || format!("personalize-color:{}", pigment.id))
+        .relative()
         .flex_none()
         .size(px(SWATCH))
         .rounded_full()
@@ -153,41 +263,59 @@ fn swatch(
         .items_center()
         .justify_center()
         .cursor_pointer()
-        .tooltip(tooltip(color.spec().name.into(), p))
-        .active(|style| style.opacity(0.9))
+        .tooltip(tooltip(tip.into(), p))
         .when(selected, |this| {
-            this.border(px(SWATCH_RING)).border_color(fill).child(
-                div()
-                    .size(px(SWATCH - 2.0 * (SWATCH_RING + SWATCH_INSET)))
-                    .rounded_full()
-                    .bg(fill),
-            )
+            this.child(vayu_luminous_ring(
+                SharedString::from(format!("vayu-swatch-ring:{}", pigment.id)),
+                SWATCH / 2.0,
+                dark,
+                0.95,
+            ))
         })
-        .when(!selected, |this| this.bg(fill))
+        .child(
+            div()
+                .relative()
+                .size(px(if selected { SWATCH - 4.0 } else { SWATCH - 2.0 }))
+                .rounded_full()
+                .bg(fill)
+                .border(px(1.0))
+                .border_color(rim)
+                .shadow(vec![BoxShadow {
+                    color: hsla(RgbaColor::rgba8(0, 0, 0, 0.24)),
+                    offset: point(px(0.0), px(2.0)),
+                    blur_radius: px(8.0),
+                    spread_radius: px(0.0),
+                    inset: false,
+                }])
+                .child(
+                    div()
+                        .absolute()
+                        .top(px(3.0))
+                        .left(px(6.0))
+                        .w(px(10.0))
+                        .h(px(4.0))
+                        .rounded_full()
+                        .bg(hsla(RgbaColor::white(0.34))),
+                ),
+        )
         .on_click(move |_, window, cx| {
-            if let Some(profile) = profile.clone() {
-                emit.send(
-                    Msg::Store(Action::UpdateProfile {
-                        profile,
-                        patch: ProfilePatch {
-                            color: Some(color),
-                            theme: Some(None),
-                            ..ProfilePatch::default()
-                        },
-                    }),
-                    window,
-                    cx,
-                );
-            }
+            apply_pigment(
+                &emit,
+                profile.clone(),
+                Some(pigment.preset),
+                pigment.rgb,
+                window,
+                cx,
+            );
         })
         .into_any_element()
 }
 
-fn mini_window(kind: TabLayout, side: SidebarSide, ink: OnboardingInk) -> AnyElement {
-    let bars = [1.0_f32, 0.8, 0.9];
+fn mini_window(kind: TabLayout, side: SidebarSide, ink: StudioInk) -> AnyElement {
+    let bars = [1.0_f32, 0.78, 0.88];
     let rail = div()
         .flex_none()
-        .w(px(30.))
+        .w(px(28.))
         .h_full()
         .p(px(5.))
         .flex()
@@ -195,7 +323,7 @@ fn mini_window(kind: TabLayout, side: SidebarSide, ink: OnboardingInk) -> AnyEle
         .gap(px(4.))
         .children(bars.map(|share| {
             div()
-                .h(px(4.))
+                .h(px(3.5))
                 .w(gpui::relative(share))
                 .rounded(px(2.))
                 .bg(ink.track)
@@ -210,7 +338,7 @@ fn mini_window(kind: TabLayout, side: SidebarSide, ink: OnboardingInk) -> AnyEle
         .gap(px(4.))
         .children(bars.map(|share| {
             div()
-                .h(px(4.))
+                .h(px(3.5))
                 .w(px(24. * share))
                 .rounded(px(2.))
                 .bg(ink.track)
@@ -218,7 +346,7 @@ fn mini_window(kind: TabLayout, side: SidebarSide, ink: OnboardingInk) -> AnyEle
     let page = div()
         .flex_1()
         .m(px(4.))
-        .rounded(px(3.))
+        .rounded(px(4.))
         .border(px(0.5))
         .border_color(ink.preview_border)
         .bg(ink.preview);
@@ -231,26 +359,12 @@ fn mini_window(kind: TabLayout, side: SidebarSide, ink: OnboardingInk) -> AnyEle
     };
     div()
         .h(px(LAYOUT_PREVIEW))
-        .rounded(px(8.))
+        .rounded(px(10.))
         .overflow_hidden()
         .border(px(1.))
         .border_color(ink.preview_border)
         .bg(ink.preview)
         .child(body)
-        .into_any_element()
-}
-
-fn radio(on: bool, p: &Palette, ink: OnboardingInk) -> AnyElement {
-    div()
-        .flex_none()
-        .size(px(16.))
-        .rounded_full()
-        .border(px(if on { 5. } else { 1. }))
-        .border_color(if on {
-            p.accent
-        } else {
-            ink.tile_border_selected
-        })
         .into_any_element()
 }
 
@@ -262,10 +376,10 @@ fn layout_card(
     title: &'static str,
     subtitle: &'static str,
     selected: bool,
+    dark: bool,
     window: WindowId,
     emit: &Emit,
-    p: &Palette,
-    ink: OnboardingInk,
+    ink: StudioInk,
 ) -> AnyElement {
     let emit = emit.clone();
     let lit = ink.tile_lit;
@@ -274,20 +388,9 @@ fn layout_card(
         .a11y(crate::primitives::a11y::Role::RadioButton, title)
         .a11y_toggled(selected)
         .debug_selector(move || id.into())
+        .relative()
         .flex_1()
-        .p(px(10.))
-        .gap(px(10.))
-        .flex()
-        .flex_col()
-        .rounded(px(12.))
-        .border(px(1.))
-        .border_color(if selected {
-            ink.tile_border_selected
-        } else {
-            ink.tile_border
-        })
-        .bg(if selected { lit } else { ink.tile })
-        .hover(move |style| style.bg(lit))
+        .rounded(px(14.))
         .cursor_pointer()
         .on_click(move |_, w, cx| {
             if !selected {
@@ -301,28 +404,46 @@ fn layout_card(
                 );
             }
         })
-        .child(mini_window(kind, side, ink))
+        .when(selected, |this| {
+            this.child(vayu_luminous_ring(
+                SharedString::from(format!("vayu-layout-ring:{id}")),
+                14.0,
+                dark,
+                0.78,
+            ))
+        })
         .child(
             div()
-                .flex()
-                .items_center()
+                .relative()
+                .p(px(10.))
                 .gap(px(8.))
-                .child(radio(selected, p, ink))
+                .flex()
+                .flex_col()
+                .rounded(px(14.))
+                .border(px(1.))
+                .border_color(if selected {
+                    ink.tile_border_selected
+                } else {
+                    ink.tile_border
+                })
+                .bg(if selected { lit } else { ink.tile })
+                .hover(move |style| style.bg(lit))
+                .child(mini_window(kind, side, ink))
                 .child(
                     div()
-                        .flex_1()
                         .flex()
                         .flex_col()
+                        .gap(px(1.))
                         .child(
                             div()
-                                .text_size(px(crate::primitives::tokens::type_size::small()))
-                                .font_weight(gpui::FontWeight::MEDIUM)
+                                .text_size(px(12.0))
+                                .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(ink.title)
                                 .child(title),
                         )
                         .child(
                             div()
-                                .text_size(px(crate::primitives::tokens::type_size::caption()))
+                                .text_size(px(10.5))
                                 .text_color(ink.subtitle)
                                 .child(subtitle),
                         ),
@@ -331,196 +452,61 @@ fn layout_card(
         .into_any_element()
 }
 
-fn write_theme(
-    emit: &Emit,
-    profile: &Option<ProfileId>,
-    theme: Option<ardia_theme::ProfileTheme>,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    let Some(profile) = profile.clone() else {
-        return;
-    };
-    emit.send(
-        Msg::Store(Action::UpdateProfile {
-            profile,
-            patch: ProfilePatch {
-                theme: Some(theme.map(std::sync::Arc::new)),
-                ..ProfilePatch::default()
-            },
-        }),
-        window,
-        cx,
-    );
-}
-
-fn merged_personalize_theme(
-    stored: Option<&ardia_theme::ProfileTheme>,
-    edits_dark: bool,
-    edited: ardia_theme::ProfileTheme,
-) -> ardia_theme::ProfileTheme {
-    match stored {
-        Some(stored) if stored.dark.is_some() => {
-            let mut next = stored.clone();
-            if edits_dark {
-                next.dark = Some(edited.look);
-            } else {
-                next.look = edited.look;
-            }
-            next.mode = edited.mode;
-            next
-        }
-        _ => edited,
-    }
-}
-
-fn theme_editor(
-    corner: &PersonalizeCorner,
-    selected: usize,
-    ui: gpui::Entity<PersonalizeUi>,
-) -> AnyElement {
-    use crate::theme_editor::{
-        ThemeEditor, is_untouched, preset_starting_theme, should_write_theme, texture_menu_items,
-        with_texture,
-    };
-    use ardia_theme::profile_theme::LookSource;
-    use std::rc::Rc;
-    let original = preset_starting_theme(corner.swatch);
-    let source = if corner.follows_app {
-        LookSource::App
+fn translucency_tier(amount: f64) -> usize {
+    if amount < 0.52 {
+        0
+    } else if amount < 0.76 {
+        1
     } else {
-        LookSource::Own
-    };
-    let edits_dark = corner
-        .stored
-        .as_ref()
-        .is_some_and(|stored| stored.requested_dark(corner.app_dark, source));
-    let theme = match corner.stored.as_ref() {
-        Some(stored) if stored.dark.is_some() => stored.resolved(edits_dark),
-        Some(stored) => stored.clone(),
-        None => original.clone(),
-    };
-    let change_emit = corner.emit.clone();
-    let change_profile = corner.profile.clone();
-    let change_stored = corner.stored.clone();
-    let change_expected = std::cell::RefCell::new(corner.stored.clone());
-    let change_original = original.clone();
-    let change_host = std::sync::Arc::clone(&corner.host);
-    let reset_emit = corner.emit.clone();
-    let reset_profile = corner.profile.clone();
-    let menu_emit = corner.emit.clone();
-    let menu_profile = corner.profile.clone();
-    let menu_texture = theme.look.texture;
-    let host = std::sync::Arc::clone(&corner.host);
-    ThemeEditor {
-        id: SharedString::from(format!("personalize-theme:{}", corner.window.as_str())),
-        subject: SharedString::from(
-            corner
-                .profile
-                .as_ref()
-                .map_or_else(String::new, |id| id.as_str().to_owned()),
-        ),
-        theme,
-        start: Some(original),
-        selected,
-        stacked: true,
-        native_form: false,
-        p: corner.p,
-        on_change: Rc::new(move |next, _, window, cx| {
-            let merged = merged_personalize_theme(change_stored.as_ref(), edits_dark, next);
-            let kept = (!is_untouched(&merged, &change_original)).then_some(merged);
-            let current_stored = change_profile.as_ref().and_then(|id| {
-                change_host
-                    .store()
-                    .snapshot()
-                    .profile(id.as_str())
-                    .and_then(|p| p.theme.clone())
-            });
-            let write = {
-                let mut expected = change_expected.borrow_mut();
-                should_write_theme(&mut expected, current_stored.as_deref(), kept.as_ref())
-            };
-            if !write {
-                return;
-            }
-            write_theme(&change_emit, &change_profile, kept, window, cx)
-        }),
-        on_select: Rc::new(move |index, _, cx| {
-            ui.update(cx, |ui, cx| {
-                ui.selected = index;
-                cx.notify();
-            })
-        }),
-        on_reset: corner
-            .stored
-            .is_some()
-            .then(|| -> crate::theme_editor::Action {
-                Rc::new(move |window, cx| {
-                    write_theme(&reset_emit, &reset_profile, None, window, cx)
-                })
-            }),
-        on_texture_menu: Rc::new(move |window, cx| {
-            let Some(reply) = host.show_menu(texture_menu_items(menu_texture)) else {
-                return;
-            };
-            let emit = menu_emit.clone();
-            let profile = menu_profile.clone();
-            let menu_host = std::sync::Arc::clone(&host);
-            window
-                .spawn(cx, async move |cx| {
-                    if let Ok(Some(id)) = reply.await
-                        && let Some(texture) = ardia_theme::ThemeTexture::from_key(&id)
-                        && let Some(profile_id) = profile
-                    {
-                        let _ = cx.update(|window, cx| {
-                            let state = menu_host.store().snapshot();
-                            let Some(live_profile) = state.profile(profile_id.as_str()) else {
-                                return;
-                            };
-                            let stored = live_profile.theme.as_deref();
-                            let original =
-                                preset_starting_theme(live_profile.color.preset().spec().swatch);
-                            let source = if state.settings.spaces_follow_appearance {
-                                LookSource::App
-                            } else {
-                                LookSource::Own
-                            };
-                            let system_dark = crate::look::system_dark(window.appearance());
-                            let app_dark = state.app_dark(system_dark);
-                            let edits_dark =
-                                stored.is_some_and(|s| s.requested_dark(app_dark, source));
-                            let current = match stored {
-                                Some(s) if s.dark.is_some() => s.resolved(edits_dark),
-                                Some(s) => s.clone(),
-                                None => original.clone(),
-                            };
-                            let next = with_texture(&current, texture);
-                            let merged = merged_personalize_theme(stored, edits_dark, next);
-                            let kept = (!is_untouched(&merged, &original)).then_some(merged);
-                            if stored.is_none() && kept.is_none() {
-                                return;
-                            }
-                            write_theme(&emit, &Some(profile_id), kept, window, cx)
-                        });
-                    }
-                })
-                .detach();
-        }),
+        2
     }
-    .render()
 }
 
 fn panel(
     corner: &PersonalizeCorner,
-    selected: usize,
+    hex_open: bool,
     ui: gpui::Entity<PersonalizeUi>,
+    hex_entity: gpui::Entity<TextInput>,
     focus: gpui::FocusHandle,
     close: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AnyElement {
     let p = &corner.p;
-    let ink = onboarding_ink(corner.dark);
+    let dark = corner.dark;
+    let ink = studio_ink(dark);
     let side_on = corner.layout == TabLayout::Sidebar;
     let side_emit = corner.emit.clone();
+    let tint_emit = corner.emit.clone();
+    let blur_emit = corner.emit.clone();
+    let hex_emit = corner.emit.clone();
+    let reset_emit = corner.emit.clone();
+    let hex_profile = corner.profile.clone();
+    let reset_profile = corner.profile.clone();
+    let toggle_hex_ui = ui.clone();
+    let apply_hex_entity = hex_entity.clone();
+    let tint_on = corner.glass_tint_with_theme;
+    let tier = translucency_tier(corner.glass_tint_amount);
+
+    let pill_bg = hsla(if dark {
+        RgbaColor::white(0.08)
+    } else {
+        DEEP_PINE_TEAL.with_alpha(0.08)
+    });
+    let pill_active = hsla(if dark {
+        PINE_TEAL_GLOW.with_alpha(0.28)
+    } else {
+        DEEP_PINE_TEAL.with_alpha(0.18)
+    });
+    let pill_hover = hsla(if dark {
+        RgbaColor::white(0.14)
+    } else {
+        SAGE_OLIVE.with_alpha(0.18)
+    });
+    let pill_border = hsla(if dark {
+        RgbaColor::white(0.14)
+    } else {
+        DEEP_PINE_TEAL.with_alpha(0.14)
+    });
+
     let catcher = div()
         .id("personalize-catcher")
         .a11y_button("Close Personalize")
@@ -531,117 +517,381 @@ fn panel(
             cx.stop_propagation();
             close(window, cx);
         });
-    let sheet =
-        crate::primitives::controls::glass_panel("personalize-panel", p.glass, PANEL_RADIUS, p)
-            .debug_selector(|| "personalize-panel".into())
-            .absolute()
-            .right(px(INSET))
-            .bottom(px(INSET + BUTTON + PANEL_GAP_ABOVE_BUTTON))
-            .w(px(PANEL_WIDTH))
-            .occlude()
-            .track_focus(&focus)
-            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                if !window.default_prevented() && focus.contains_focused(window, cx) {
-                    window.focus(&focus, cx);
-                }
-                cx.stop_propagation();
-            })
-            .p(px(PANEL_PAD))
-            .flex()
-            .flex_col()
-            .gap(px(PANEL_PAD))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(4.))
-                    .child(
-                        div()
-                            .text_size(px(crate::primitives::tokens::type_size::title()))
-                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .text_color(p.text)
-                            .child(TITLE),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(crate::primitives::tokens::type_size::small()))
-                            .line_height(px(17.))
-                            .text_color(p.text_secondary)
-                            .child(SUBTITLE),
-                    ),
-            )
-            .child(div().flex().flex_wrap().gap(px(SWATCH_GAP)).children(
-                ProfileColor::ALL.into_iter().map(|color| {
-                    swatch(
-                        color,
-                        corner.chosen == Some(color),
-                        corner.profile.clone(),
-                        &corner.emit,
-                        p,
-                    )
-                }),
-            ))
-            .child(theme_editor(corner, selected, ui))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.))
-                    .child(
-                        div()
-                            .text_size(px(crate::primitives::tokens::type_size::small()))
-                            .text_color(p.text_secondary)
-                            .child(LAYOUTS),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(10.))
-                            .child(
+
+    let header_wash = div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .right_0()
+        .h(px(76.0))
+        .bg(linear_gradient(
+            135.0,
+            linear_color_stop(
+                hsla(SUNSET_CORAL.with_alpha(if dark { 0.10 } else { 0.08 })),
+                0.0,
+            ),
+            linear_color_stop(
+                hsla(PINE_TEAL_GLOW.with_alpha(if dark { 0.14 } else { 0.10 })),
+                1.0,
+            ),
+        ));
+
+    let sheet = vayu_liquid_glass_panel(PANEL_RADIUS, dark)
+        .id("personalize-panel")
+        .debug_selector(|| "personalize-panel".into())
+        .absolute()
+        .right(px(INSET))
+        .bottom(px(INSET + BUTTON + PANEL_GAP_ABOVE_BUTTON))
+        .w(px(PANEL_WIDTH))
+        .occlude()
+        .track_focus(&focus)
+        .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+            if !window.default_prevented() && focus.contains_focused(window, cx) {
+                window.focus(&focus, cx);
+            }
+            cx.stop_propagation();
+        })
+        .child(header_wash)
+        .child(
+            div()
+                .relative()
+                .p(px(PANEL_PAD))
+                .flex()
+                .flex_col()
+                .gap(px(16.0))
+                .child(
+                    div()
+                        .flex()
+                        .items_start()
+                        .justify_between()
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(px(3.0))
+                                .child(
+                                    div()
+                                        .text_size(px(15.0))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(ink.title)
+                                        .child(TITLE),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(11.5))
+                                        .line_height(px(16.0))
+                                        .text_color(ink.subtitle)
+                                        .child(SUBTITLE),
+                                ),
+                        )
+                        .when(corner.stored.is_some(), |this| {
+                            this.child(
                                 div()
-                                    .id("personalize-tab-layout")
-                                    .a11y(crate::primitives::a11y::Role::RadioGroup, "Tab layout")
-                                    .flex()
-                                    .gap(px(10.))
-                                    .child(layout_card(
-                                        "personalize-layout-sidebar",
-                                        TabLayout::Sidebar,
-                                        corner.side,
-                                        "Sidebar",
-                                        "Tabs down the side",
-                                        side_on,
-                                        corner.window.clone(),
-                                        &corner.emit,
-                                        p,
-                                        ink,
-                                    ))
-                                    .child(layout_card(
-                                        "personalize-layout-top",
-                                        TabLayout::Top,
-                                        SidebarSide::Left,
-                                        "Classic",
-                                        "Tabs along the top",
-                                        !side_on,
-                                        corner.window.clone(),
-                                        &corner.emit,
-                                        p,
-                                        ink,
-                                    )),
+                                    .id("vayu-studio-reset")
+                                    .px(px(8.0))
+                                    .py(px(3.5))
+                                    .rounded(px(999.0))
+                                    .bg(pill_bg)
+                                    .hover(move |s| s.bg(pill_hover))
+                                    .cursor_pointer()
+                                    .text_size(px(10.5))
+                                    .text_color(ink.subtitle)
+                                    .on_click(move |_, window, cx| {
+                                        if let Some(profile) = reset_profile.clone() {
+                                            reset_emit.send(
+                                                Msg::Store(Action::UpdateProfile {
+                                                    profile,
+                                                    patch: ProfilePatch {
+                                                        theme: Some(None),
+                                                        ..ProfilePatch::default()
+                                                    },
+                                                }),
+                                                window,
+                                                cx,
+                                            );
+                                        }
+                                    })
+                                    .child("Reset"),
                             )
-                            .child(
+                        }),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(10.0))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .child(
+                                    div()
+                                        .text_size(px(11.0))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(ink.subtitle)
+                                        .child("Painterly Pigments"),
+                                )
+                                .child(
+                                    div()
+                                        .id("vayu-studio-hex-toggle")
+                                        .px(px(9.0))
+                                        .py(px(3.5))
+                                        .rounded(px(999.0))
+                                        .bg(if hex_open { pill_active } else { pill_bg })
+                                        .border(px(1.0))
+                                        .border_color(pill_border)
+                                        .hover(move |s| s.bg(pill_hover))
+                                        .cursor_pointer()
+                                        .text_size(px(10.5))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(ink.title)
+                                        .on_click(move |_, _, cx| {
+                                            toggle_hex_ui.update(cx, |s, cx| {
+                                                s.hex_open = !s.hex_open;
+                                                cx.notify();
+                                            });
+                                        })
+                                        .child("Custom Hex"),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(SWATCH_GAP))
+                                .children(VAYU_PIGMENTS.into_iter().map(|pigment| {
+                                    pigment_orb(
+                                        pigment,
+                                        pigment_matches(corner, pigment),
+                                        dark,
+                                        corner.profile.clone(),
+                                        &corner.emit,
+                                        p,
+                                    )
+                                })),
+                        )
+                        .when(hex_open, |this| {
+                            this.child(
                                 div()
-                                    .px(px(4.))
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(6.0))
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .px(px(10.0))
+                                            .py(px(5.0))
+                                            .rounded(px(10.0))
+                                            .bg(pill_bg)
+                                            .border(px(1.0))
+                                            .border_color(pill_border)
+                                            .child(hex_entity),
+                                    )
+                                    .child(
+                                        div()
+                                            .id("vayu-studio-hex-apply")
+                                            .px(px(11.0))
+                                            .py(px(5.5))
+                                            .rounded(px(10.0))
+                                            .bg(hsla(DEEP_PINE_TEAL))
+                                            .hover(|s| s.bg(hsla(SAGE_OLIVE)))
+                                            .cursor_pointer()
+                                            .text_size(px(11.0))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(hsla(OBSIDIAN_INK))
+                                            .on_click(move |_, window, cx| {
+                                                let raw = apply_hex_entity.read(cx).text().to_owned();
+                                                if let Some(rgb) = parse_hex_color(&raw) {
+                                                    apply_pigment(
+                                                        &hex_emit,
+                                                        hex_profile.clone(),
+                                                        None,
+                                                        rgb,
+                                                        window,
+                                                        cx,
+                                                    );
+                                                }
+                                            })
+                                            .child("Apply"),
+                                    ),
+                            )
+                        }),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(10.0))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .child(
+                                    div()
+                                        .text_size(px(11.5))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(ink.title)
+                                        .child("Glass Translucency"),
+                                )
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(4.0))
+                                        .children(
+                                            [
+                                                ("Soft", 0.46_f64, 0usize),
+                                                ("Balanced", 0.65_f64, 1usize),
+                                                ("Deep", 0.85_f64, 2usize),
+                                            ]
+                                            .into_iter()
+                                            .map(|(label, value, idx)| {
+                                                let emit = blur_emit.clone();
+                                                let active = tier == idx;
+                                                div()
+                                                    .id(SharedString::from(format!(
+                                                        "vayu-glass-tier-{label}"
+                                                    )))
+                                                    .px(px(9.0))
+                                                    .py(px(4.0))
+                                                    .rounded(px(999.0))
+                                                    .bg(if active { pill_active } else { pill_bg })
+                                                    .border(px(1.0))
+                                                    .border_color(if active {
+                                                        ink.tile_border_selected
+                                                    } else {
+                                                        pill_border
+                                                    })
+                                                    .hover(move |s| s.bg(pill_hover))
+                                                    .cursor_pointer()
+                                                    .text_size(px(11.0))
+                                                    .font_weight(if active {
+                                                        FontWeight::SEMIBOLD
+                                                    } else {
+                                                        FontWeight::NORMAL
+                                                    })
+                                                    .text_color(ink.title)
+                                                    .on_click(move |_, window, cx| {
+                                                        emit.send(
+                                                            Msg::Store(Action::UpdateSettings {
+                                                                patch: SettingsPatch::new().set(
+                                                                    "glassTintAmount",
+                                                                    value,
+                                                                ),
+                                                                from_sync: false,
+                                                            }),
+                                                            window,
+                                                            cx,
+                                                        );
+                                                    })
+                                                    .child(label)
+                                            }),
+                                        ),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .child(
+                                    div()
+                                        .text_size(px(11.5))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(ink.title)
+                                        .child("Ambient Tint"),
+                                )
+                                .child(
+                                    div()
+                                        .id("vayu-ambient-tint-toggle")
+                                        .px(px(12.0))
+                                        .py(px(4.0))
+                                        .rounded(px(999.0))
+                                        .bg(if tint_on { pill_active } else { pill_bg })
+                                        .border(px(1.0))
+                                        .border_color(if tint_on {
+                                            ink.tile_border_selected
+                                        } else {
+                                            pill_border
+                                        })
+                                        .hover(move |s| s.bg(pill_hover))
+                                        .cursor_pointer()
+                                        .text_size(px(11.0))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(ink.title)
+                                        .on_click(move |_, window, cx| {
+                                            tint_emit.send(
+                                                Msg::Store(Action::UpdateSettings {
+                                                    patch: SettingsPatch::new()
+                                                        .set("glassTintWithTheme", !tint_on),
+                                                    from_sync: false,
+                                                }),
+                                                window,
+                                                cx,
+                                            );
+                                        })
+                                        .child(if tint_on { "On" } else { "Off" }),
+                                ),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(9.0))
+                        .child(
+                            div()
+                                .text_size(px(11.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(ink.subtitle)
+                                .child(LAYOUTS),
+                        )
+                        .child(
+                            div()
+                                .id("personalize-tab-layout")
+                                .a11y(crate::primitives::a11y::Role::RadioGroup, "Tab layout")
+                                .flex()
+                                .gap(px(10.0))
+                                .child(layout_card(
+                                    "personalize-layout-top",
+                                    TabLayout::Top,
+                                    SidebarSide::Left,
+                                    "Top Tabs",
+                                    "Horizontal glass strip",
+                                    !side_on,
+                                    dark,
+                                    corner.window.clone(),
+                                    &corner.emit,
+                                    ink,
+                                ))
+                                .child(layout_card(
+                                    "personalize-layout-sidebar",
+                                    TabLayout::Sidebar,
+                                    corner.side,
+                                    "Vertical Sidebar",
+                                    "Docked glass rail",
+                                    side_on,
+                                    dark,
+                                    corner.window.clone(),
+                                    &corner.emit,
+                                    ink,
+                                )),
+                        )
+                        .when(side_on, |this| {
+                            this.child(
+                                div()
+                                    .px(px(2.0))
                                     .flex()
                                     .items_center()
                                     .justify_between()
-                                    .when(!side_on, |this| this.opacity(OFF_OPACITY))
                                     .child(
                                         div()
-                                            .text_size(px(
-                                                crate::primitives::tokens::type_size::small(),
-                                            ))
-                                            .text_color(p.text_secondary)
+                                            .text_size(px(11.0))
+                                            .text_color(ink.subtitle)
                                             .child(SIDE),
                                     )
                                     .child(
@@ -654,9 +904,6 @@ fn panel(
                                         .option("Right", None)
                                         .on_select(
                                             move |index, window, cx| {
-                                                if !side_on {
-                                                    return;
-                                                }
                                                 let side =
                                                     if index == 1 { "right" } else { "left" };
                                                 side_emit.send(
@@ -671,9 +918,11 @@ fn panel(
                                             },
                                         ),
                                     ),
-                            ),
-                    ),
-            );
+                            )
+                        }),
+                ),
+        );
+
     div()
         .absolute()
         .inset_0()
@@ -692,12 +941,17 @@ impl RenderOnce for PersonalizeCorner {
             cx,
             |_, cx| PersonalizeUi {
                 open: false,
-                selected: 0,
+                hex_open: false,
                 focus: cx.focus_handle(),
             },
         );
+        let hex_entity = window.use_keyed_state(
+            SharedString::from(format!("vayu-studio-hex:{}", self.window.as_str())),
+            cx,
+            |_, cx| TextInput::new("#28594E", cx),
+        );
         let open = state.read(cx).open;
-        let selected = state.read(cx).selected;
+        let hex_open = state.read(cx).hex_open;
         let panel_focus = state.read(cx).focus.clone();
         let editor_ui = state.clone();
         let p = self.p;
@@ -713,8 +967,9 @@ impl RenderOnce for PersonalizeCorner {
                 this.child(
                     gpui::deferred(panel(
                         &self,
-                        selected,
+                        hex_open,
                         editor_ui,
+                        hex_entity,
                         panel_focus,
                         move |_, cx| {
                             close.update(cx, |open, cx| {
@@ -744,7 +999,7 @@ impl RenderOnce for PersonalizeCorner {
                     .when(open, |this| this.bg(hover))
                     .hover(move |style| style.bg(hover))
                     .active(move |style| style.bg(pressed))
-                    .tooltip(tooltip("Personalize".into(), &p))
+                    .tooltip(tooltip("Vayu Liquid Glass Studio".into(), &p))
                     .on_click(move |_, _, cx| {
                         toggle.update(cx, |open, cx| {
                             open.open = !open.open;
@@ -756,3 +1011,4 @@ impl RenderOnce for PersonalizeCorner {
             .into_any_element()
     }
 }
+
