@@ -744,7 +744,7 @@ fn panel(
                                         .gap(px(4.0))
                                         .children(
                                             [
-                                                ("Soft", 0.46_f64, 0usize),
+                                                ("Soft", 0.42_f64, 0usize),
                                                 ("Balanced", 0.65_f64, 1usize),
                                                 ("Deep", 0.85_f64, 2usize),
                                             ]
