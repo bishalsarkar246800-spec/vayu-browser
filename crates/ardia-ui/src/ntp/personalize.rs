@@ -1012,3 +1012,22 @@ impl RenderOnce for PersonalizeCorner {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hex_parser_reads_valid_six_digit_pigments() {
+        assert_eq!(parse_hex_color("#28594E"), Some(RgbaColor::rgb8(40, 89, 78)));
+        assert_eq!(parse_hex_color("E87A54"), Some(RgbaColor::rgb8(232, 122, 84)));
+        assert_eq!(parse_hex_color("#123"), None);
+        assert_eq!(parse_hex_color("zzzzzz"), None);
+    }
+
+    #[test]
+    fn curated_palette_has_seven_distinct_pigments() {
+        assert_eq!(VAYU_PIGMENTS.len(), 7);
+        assert_eq!(VAYU_PIGMENTS[0].name, "Pine Canopy");
+        assert_eq!(VAYU_PIGMENTS[6].name, "Obsidian Glass");
+    }
+}
