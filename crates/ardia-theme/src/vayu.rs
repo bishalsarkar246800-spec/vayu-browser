@@ -11,7 +11,7 @@ pub const IMPASTO_GLASS_TINT: RgbaColor = RgbaColor::rgba8(247, 243, 232, 0.74);
 pub const IMPASTO_SPECULAR_RIM: RgbaColor = RgbaColor::white(0.55);
 
 pub const OBSIDIAN_BASE: RgbaColor = RgbaColor::hex(0x141918);
-pub const OBSIDIAN_SURFACE: RgbaColor = RgbaColor::rgba8(20, 28, 26, 0.62);
+pub const OBSIDIAN_SURFACE: RgbaColor = RgbaColor::rgba8(24, 30, 29, 0.58);
 pub const OBSIDIAN_INK: RgbaColor = RgbaColor::hex(0xF3F5F2);
 pub const OBSIDIAN_MUTED: RgbaColor = RgbaColor::rgba8(181, 206, 219, 0.76);
 pub const OBSIDIAN_SPECULAR_RIM: RgbaColor = RgbaColor::white(0.14);
