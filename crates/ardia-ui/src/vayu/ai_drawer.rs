@@ -1,13 +1,15 @@
 use std::process::Command;
 use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 
+use ardia_theme::RgbaColor;
 use ardia_theme::vayu::{
     DEEP_PINE_TEAL, IMPASTO_INK, IMPASTO_MUTED, OBSIDIAN_INK, OBSIDIAN_MUTED, OCHRE_GOLD,
     SAGE_OLIVE,
 };
 use gpui::{
-    AnyElement, ClipboardItem, FontWeight, IntoElement, ParentElement, SharedString, Styled, div,
-    prelude::*,
+    Animation, AnimationExt, AnyElement, ClipboardItem, FontWeight, IntoElement, ParentElement,
+    SharedString, Styled, div, linear_color_stop, linear_gradient, prelude::*,
 };
 use parking_lot::Mutex;
 
@@ -16,6 +18,7 @@ use crate::primitives::text_input::TextInput;
 use crate::primitives::theme_bridge::hsla;
 use crate::scale::px;
 use crate::vayu::storage::{VayuAiConfig, load_ai_config, save_gemini_key, save_local_endpoint};
+use crate::vayu::touch_grass::{PINE_TEAL_GLOW, SUNSET_CORAL, vayu_luminous_ring};
 use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
 
@@ -39,7 +42,6 @@ struct DrawerState {
     open: bool,
     busy: bool,
     setup_open: bool,
-    setup_dismissed: bool,
     entries: Vec<AiEntry>,
 }
 
@@ -74,7 +76,6 @@ fn submit_request(
         let mut guard = state.lock();
         guard.open = true;
         guard.setup_open = true;
-        guard.setup_dismissed = false;
         return;
     }
     let idx = {
@@ -105,7 +106,6 @@ fn submit_request(
                     guard.entries.pop();
                 }
                 guard.setup_open = true;
-                guard.setup_dismissed = false;
             }
         }
     });
@@ -274,6 +274,15 @@ fn extract_ollama_text(json: &serde_json::Value) -> Option<String> {
         .map(str::to_owned)
 }
 
+fn save_inline_provider(raw: &str) -> std::io::Result<()> {
+    let trimmed = raw.trim();
+    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        save_local_endpoint(trimmed)
+    } else {
+        save_gemini_key(trimmed)
+    }
+}
+
 pub fn render_drawer(c: &Chrome, card: Rect) -> Option<AnyElement> {
     if !is_open() {
         return None;
@@ -308,10 +317,9 @@ struct VayuAiDrawer {
 impl RenderOnce for VayuAiDrawer {
     fn render(self, window: &mut gpui::Window, cx: &mut gpui::App) -> impl IntoElement {
         let has_provider = load_ai_config().has_provider();
-        let (busy, entries, show_setup) = {
+        let (busy, entries, setup_open) = {
             let guard = shared_state().lock();
-            let setup = guard.setup_open || (!has_provider && !guard.setup_dismissed);
-            (guard.busy, guard.entries.clone(), setup)
+            (guard.busy, guard.entries.clone(), guard.setup_open)
         };
         if busy {
             window.request_animation_frame();
@@ -328,19 +336,29 @@ impl RenderOnce for VayuAiDrawer {
             DEEP_PINE_TEAL
         });
         let hairline = hsla(if self.dark {
-            ardia_theme::RgbaColor::white(0.10)
+            RgbaColor::white(0.10)
         } else {
             DEEP_PINE_TEAL.with_alpha(0.14)
         });
         let pill_bg = hsla(if self.dark {
-            ardia_theme::RgbaColor::white(0.08)
+            RgbaColor::white(0.08)
         } else {
-            ardia_theme::RgbaColor::rgba8(40, 89, 78, 0.08)
+            DEEP_PINE_TEAL.with_alpha(0.08)
+        });
+        let pill_border = hsla(if self.dark {
+            RgbaColor::white(0.14)
+        } else {
+            DEEP_PINE_TEAL.with_alpha(0.14)
         });
         let pill_hover = hsla(if self.dark {
-            ardia_theme::RgbaColor::white(0.15)
+            RgbaColor::white(0.15)
         } else {
-            ardia_theme::RgbaColor::rgba8(110, 139, 87, 0.18)
+            SAGE_OLIVE.with_alpha(0.18)
+        });
+        let prompt_inner_bg = hsla(if self.dark {
+            RgbaColor::rgba8(20, 26, 25, 0.84)
+        } else {
+            RgbaColor::rgba8(249, 245, 236, 0.90)
         });
 
         let prompt_entity = window.use_keyed_state(
@@ -351,7 +369,7 @@ impl RenderOnce for VayuAiDrawer {
         let key_entity = window.use_keyed_state(
             SharedString::from("vayu-ai-key-input"),
             cx,
-            |_window, cx| TextInput::new("Paste API key…", cx),
+            |_window, cx| TextInput::new("API key or local URL…", cx),
         );
         let send_entity = prompt_entity.clone();
         let save_key_entity = key_entity.clone();
@@ -366,11 +384,35 @@ impl RenderOnce for VayuAiDrawer {
         let quick_actions = [
             ("Summarize page", "Summary", "Summarize this page concisely."),
             (
-                "Key takeaways",
+                "Key Takeaways",
                 "Key Takeaways",
                 "Extract the key takeaways as brief bullet points.",
             ),
         ];
+
+        let header_wash = div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .right_0()
+            .h(px(118.0))
+            .bg(linear_gradient(
+                132.0,
+                linear_color_stop(
+                    hsla(SUNSET_CORAL.with_alpha(if self.dark { 0.22 } else { 0.16 })),
+                    0.0,
+                ),
+                linear_color_stop(
+                    hsla(PINE_TEAL_GLOW.with_alpha(if self.dark { 0.20 } else { 0.14 })),
+                    1.0,
+                ),
+            ));
+
+        let status_dot = hsla(if has_provider {
+            PINE_TEAL_GLOW
+        } else {
+            OCHRE_GOLD
+        });
 
         div()
             .id("vayu-ai-drawer")
@@ -383,160 +425,91 @@ impl RenderOnce for VayuAiDrawer {
             .child(
                 vayu_liquid_glass_panel(18.0, self.dark)
                     .size_full()
-                    .p(px(16.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(12.0))
+                    .child(header_wash)
                     .child(
                         div()
                             .relative()
+                            .size_full()
+                            .p(px(16.0))
                             .flex()
-                            .items_center()
-                            .justify_between()
+                            .flex_col()
+                            .gap(px(12.0))
                             .child(
                                 div()
                                     .flex()
                                     .items_center()
-                                    .gap(px(8.0))
+                                    .justify_between()
                                     .child(
                                         div()
-                                            .text_size(px(14.5))
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(ink)
-                                            .child("Ask Vayu"),
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(8.0))
+                                            .child(
+                                                div()
+                                                    .text_size(px(15.0))
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .text_color(ink)
+                                                    .child("Ask Vayu"),
+                                            )
+                                            .child(
+                                                div()
+                                                    .id("vayu-ai-setup-toggle")
+                                                    .px(px(8.0))
+                                                    .py(px(3.0))
+                                                    .rounded(px(999.0))
+                                                    .bg(pill_bg)
+                                                    .border(px(1.0))
+                                                    .border_color(pill_border)
+                                                    .hover(move |s| s.bg(pill_hover))
+                                                    .cursor_pointer()
+                                                    .flex()
+                                                    .items_center()
+                                                    .gap(px(5.0))
+                                                    .on_click(|_, window, _| {
+                                                        let mut guard = shared_state().lock();
+                                                        guard.setup_open = !guard.setup_open;
+                                                        window.refresh();
+                                                    })
+                                                    .child(
+                                                        div()
+                                                            .size(px(6.0))
+                                                            .rounded_full()
+                                                            .bg(status_dot),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .text_size(px(10.5))
+                                                            .font_weight(FontWeight::MEDIUM)
+                                                            .text_color(muted)
+                                                            .child(if has_provider {
+                                                                "Ready"
+                                                            } else {
+                                                                "Connect"
+                                                            }),
+                                                    ),
+                                            ),
                                     )
                                     .child(
                                         div()
-                                            .id("vayu-ai-setup-toggle")
+                                            .id("vayu-ai-close")
                                             .px(px(7.0))
-                                            .py(px(2.5))
+                                            .py(px(3.0))
                                             .rounded(px(999.0))
                                             .hover(move |s| s.bg(pill_hover))
                                             .cursor_pointer()
-                                            .text_size(px(10.5))
+                                            .text_size(px(11.5))
                                             .text_color(muted)
                                             .on_click(|_, window, _| {
-                                                let mut guard = shared_state().lock();
-                                                guard.setup_open = !guard.setup_open;
-                                                guard.setup_dismissed = false;
+                                                close_global();
                                                 window.refresh();
                                             })
-                                            .child(if has_provider { "Provider" } else { "Connect" }),
+                                            .child("✕"),
                                     ),
                             )
-                            .child(
-                                div()
-                                    .id("vayu-ai-close")
-                                    .px(px(7.0))
-                                    .py(px(3.0))
-                                    .rounded(px(999.0))
-                                    .hover(move |s| s.bg(pill_hover))
-                                    .cursor_pointer()
-                                    .text_size(px(11.5))
-                                    .text_color(muted)
-                                    .on_click(|_, window, _| {
-                                        close_global();
-                                        window.refresh();
-                                    })
-                                    .child("✕"),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .relative()
-                            .flex()
-                            .items_center()
-                            .gap(px(6.0))
-                            .child(
-                                div()
-                                    .max_w(px(drawer_w - 36.0))
-                                    .px(px(10.0))
-                                    .py(px(4.5))
-                                    .rounded(px(999.0))
-                                    .bg(pill_bg)
-                                    .text_size(px(11.0))
-                                    .text_color(muted)
-                                    .overflow_hidden()
-                                    .child(self.active_title.clone()),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .relative()
-                            .flex()
-                            .items_center()
-                            .gap(px(6.0))
-                            .children(quick_actions.into_iter().map(|(label, heading, query)| {
-                                let title = self.active_title.clone();
-                                let url = self.active_url.clone();
-                                div()
-                                    .id(SharedString::from(format!("vayu-ai-quick-{label}")))
-                                    .px(px(11.0))
-                                    .py(px(5.0))
-                                    .rounded(px(999.0))
-                                    .bg(pill_bg)
-                                    .hover(move |s| s.bg(pill_hover))
-                                    .cursor_pointer()
-                                    .text_size(px(11.5))
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .text_color(ink)
-                                    .on_click(move |_, window, cx| {
-                                        let clip = cx
-                                            .read_from_clipboard()
-                                            .and_then(|item| item.text())
-                                            .unwrap_or_default();
-                                        run_section_action(
-                                            heading,
-                                            query,
-                                            title.clone(),
-                                            url.clone(),
-                                            clip,
-                                        );
-                                        window.refresh();
-                                    })
-                                    .child(label)
-                            })),
-                    )
-                    .when(show_setup, |this| {
-                        this.child(
-                            div()
-                                .id("vayu-ai-setup-strip")
-                                .relative()
-                                .p(px(10.0))
-                                .rounded(px(12.0))
-                                .bg(pill_bg)
-                                .flex()
-                                .flex_col()
-                                .gap(px(7.0))
-                                .child(
+                            .when(setup_open, |this| {
+                                this.child(
                                     div()
-                                        .flex()
-                                        .items_center()
-                                        .justify_between()
-                                        .child(
-                                            div()
-                                                .text_size(px(11.0))
-                                                .font_weight(FontWeight::MEDIUM)
-                                                .text_color(ink)
-                                                .child("Connect AI Provider"),
-                                        )
-                                        .child(
-                                            div()
-                                                .id("vayu-ai-setup-dismiss")
-                                                .cursor_pointer()
-                                                .text_size(px(10.5))
-                                                .text_color(muted)
-                                                .on_click(|_, window, _| {
-                                                    let mut guard = shared_state().lock();
-                                                    guard.setup_open = false;
-                                                    guard.setup_dismissed = true;
-                                                    window.refresh();
-                                                })
-                                                .child("Dismiss"),
-                                        ),
-                                )
-                                .child(
-                                    div()
+                                        .id("vayu-ai-setup-inline")
                                         .flex()
                                         .items_center()
                                         .gap(px(6.0))
@@ -544,18 +517,20 @@ impl RenderOnce for VayuAiDrawer {
                                             div()
                                                 .flex_1()
                                                 .min_w_0()
-                                                .px(px(8.0))
-                                                .py(px(4.5))
-                                                .rounded(px(8.0))
+                                                .px(px(9.0))
+                                                .py(px(5.0))
+                                                .rounded(px(10.0))
                                                 .bg(pill_bg)
+                                                .border(px(1.0))
+                                                .border_color(pill_border)
                                                 .child(key_entity),
                                         )
                                         .child(
                                             div()
                                                 .id("vayu-ai-save-key")
-                                                .px(px(9.0))
-                                                .py(px(5.0))
-                                                .rounded(px(8.0))
+                                                .px(px(10.0))
+                                                .py(px(5.5))
+                                                .rounded(px(10.0))
                                                 .bg(hsla(DEEP_PINE_TEAL))
                                                 .hover(|s| s.bg(hsla(SAGE_OLIVE)))
                                                 .cursor_pointer()
@@ -563,200 +538,136 @@ impl RenderOnce for VayuAiDrawer {
                                                 .font_weight(FontWeight::SEMIBOLD)
                                                 .text_color(hsla(OBSIDIAN_INK))
                                                 .on_click(move |_, window, cx| {
-                                                    let key = save_key_entity.read(cx).text().trim().to_owned();
-                                                    if !key.is_empty() && save_gemini_key(&key).is_ok() {
+                                                    let raw =
+                                                        save_key_entity.read(cx).text().to_owned();
+                                                    if !raw.trim().is_empty()
+                                                        && save_inline_provider(&raw).is_ok()
+                                                    {
                                                         save_key_entity.update(cx, |input, cx| {
-                                                            input.set_text(String::new(), false, cx);
+                                                            input.set_text(
+                                                                String::new(),
+                                                                false,
+                                                                cx,
+                                                            );
                                                         });
                                                         let mut guard = shared_state().lock();
                                                         guard.setup_open = false;
-                                                        guard.setup_dismissed = true;
                                                         window.refresh();
                                                     }
                                                 })
                                                 .child("Save"),
                                         ),
                                 )
-                                .child(
-                                    div()
-                                        .flex()
-                                        .items_center()
-                                        .gap(px(6.0))
-                                        .child(
+                            })
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(6.0))
+                                    .child(
+                                        div()
+                                            .max_w(px(drawer_w - 36.0))
+                                            .px(px(10.0))
+                                            .py(px(4.5))
+                                            .rounded(px(999.0))
+                                            .bg(pill_bg)
+                                            .border(px(1.0))
+                                            .border_color(pill_border)
+                                            .text_size(px(11.0))
+                                            .text_color(muted)
+                                            .overflow_hidden()
+                                            .child(self.active_title.clone()),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(7.0))
+                                    .children(quick_actions.into_iter().map(
+                                        |(label, heading, query)| {
+                                            let title = self.active_title.clone();
+                                            let url = self.active_url.clone();
                                             div()
-                                                .id("vayu-ai-local-11434")
-                                                .px(px(8.0))
-                                                .py(px(3.5))
+                                                .id(SharedString::from(format!(
+                                                    "vayu-ai-quick-{label}"
+                                                )))
+                                                .px(px(12.0))
+                                                .py(px(5.5))
                                                 .rounded(px(999.0))
                                                 .bg(pill_bg)
+                                                .border(px(1.0))
+                                                .border_color(pill_border)
                                                 .hover(move |s| s.bg(pill_hover))
                                                 .cursor_pointer()
-                                                .text_size(px(10.5))
-                                                .text_color(muted)
-                                                .on_click(|_, window, _| {
-                                                    if save_local_endpoint("http://127.0.0.1:11434").is_ok() {
-                                                        let mut guard = shared_state().lock();
-                                                        guard.setup_open = false;
-                                                        guard.setup_dismissed = true;
-                                                        window.refresh();
-                                                    }
+                                                .text_size(px(11.5))
+                                                .font_weight(FontWeight::MEDIUM)
+                                                .text_color(ink)
+                                                .on_click(move |_, window, cx| {
+                                                    let clip = cx
+                                                        .read_from_clipboard()
+                                                        .and_then(|item| item.text())
+                                                        .unwrap_or_default();
+                                                    run_section_action(
+                                                        heading,
+                                                        query,
+                                                        title.clone(),
+                                                        url.clone(),
+                                                        clip,
+                                                    );
+                                                    window.refresh();
                                                 })
-                                                .child("Use Local :11434"),
-                                        )
-                                        .child(
-                                            div()
-                                                .id("vayu-ai-local-8080")
-                                                .px(px(8.0))
-                                                .py(px(3.5))
-                                                .rounded(px(999.0))
-                                                .bg(pill_bg)
-                                                .hover(move |s| s.bg(pill_hover))
-                                                .cursor_pointer()
-                                                .text_size(px(10.5))
-                                                .text_color(muted)
-                                                .on_click(|_, window, _| {
-                                                    if save_local_endpoint("http://127.0.0.1:8080/v1").is_ok() {
-                                                        let mut guard = shared_state().lock();
-                                                        guard.setup_open = false;
-                                                        guard.setup_dismissed = true;
-                                                        window.refresh();
-                                                    }
-                                                })
-                                                .child("Use Local :8080"),
-                                        ),
-                                ),
-                        )
-                    })
-                    .child(
-                        div()
-                            .id("vayu-ai-editorial-canvas")
-                            .relative()
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scroll()
-                            .flex()
-                            .flex_col()
-                            .gap(px(14.0))
-                            .children(entries.into_iter().enumerate().map(|(idx, entry)| {
-                                match entry {
-                                    AiEntry::Section { heading, body } => {
-                                        let copy_text = body.clone();
-                                        div()
-                                            .id(SharedString::from(format!("vayu-ai-sec-{idx}")))
-                                            .flex()
-                                            .flex_col()
-                                            .gap(px(6.0))
-                                            .child(
+                                                .child(label)
+                                        },
+                                    )),
+                            )
+                            .child(
+                                div()
+                                    .id("vayu-ai-editorial-canvas")
+                                    .flex_1()
+                                    .min_h_0()
+                                    .overflow_y_scroll()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(16.0))
+                                    .children(entries.into_iter().enumerate().map(|(idx, entry)| {
+                                        let duration =
+                                            Duration::from_millis(180);
+                                        let block = match entry {
+                                            AiEntry::Section { heading, body } => {
+                                                let copy_text = body.clone();
                                                 div()
-                                                    .flex()
-                                                    .items_center()
-                                                    .justify_between()
-                                                    .child(
-                                                        div()
-                                                            .text_size(px(11.5))
-                                                            .font_weight(FontWeight::SEMIBOLD)
-                                                            .text_color(accent)
-                                                            .child(heading),
-                                                    )
-                                                    .when_some(copy_text, |this, text| {
-                                                        this.child(
-                                                            div()
-                                                                .id(SharedString::from(format!(
-                                                                    "vayu-ai-copy-sec-{idx}"
-                                                                )))
-                                                                .px(px(6.0))
-                                                                .py(px(2.0))
-                                                                .rounded(px(6.0))
-                                                                .hover(move |s| s.bg(pill_hover))
-                                                                .cursor_pointer()
-                                                                .text_size(px(10.5))
-                                                                .text_color(muted)
-                                                                .on_click(move |_, _, cx| {
-                                                                    cx.write_to_clipboard(
-                                                                        ClipboardItem::new_string(
-                                                                            text.clone(),
-                                                                        ),
-                                                                    );
-                                                                })
-                                                                .child("Copy"),
-                                                        )
-                                                    }),
-                                            )
-                                            .child(div().w_full().h(px(1.0)).bg(hairline))
-                                            .child(
-                                                div()
-                                                    .text_size(px(12.5))
-                                                    .line_height(px(18.5))
-                                                    .text_color(if body.is_some() {
-                                                        ink
-                                                    } else {
-                                                        muted
-                                                    })
-                                                    .child(
-                                                        body.unwrap_or_else(|| {
-                                                            "Reading page…".to_owned()
-                                                        }),
-                                                    ),
-                                            )
-                                    }
-                                    AiEntry::FollowUp { question, answer } => {
-                                        let copy_text = answer.clone();
-                                        div()
-                                            .id(SharedString::from(format!("vayu-ai-fu-{idx}")))
-                                            .flex()
-                                            .flex_col()
-                                            .gap(px(8.0))
-                                            .child(
-                                                div()
-                                                    .flex()
-                                                    .justify_end()
-                                                    .child(
-                                                        div()
-                                                            .max_w(px(drawer_w * 0.82))
-                                                            .px(px(11.0))
-                                                            .py(px(6.0))
-                                                            .rounded(px(14.0))
-                                                            .bg(pill_bg)
-                                                            .text_size(px(12.0))
-                                                            .text_color(ink)
-                                                            .child(question),
-                                                    ),
-                                            )
-                                            .child(
-                                                div()
+                                                    .id(SharedString::from(format!(
+                                                        "vayu-ai-sec-{idx}"
+                                                    )))
                                                     .flex()
                                                     .flex_col()
-                                                    .gap(px(4.0))
+                                                    .gap(px(7.0))
                                                     .child(
                                                         div()
-                                                            .text_size(px(12.5))
-                                                            .line_height(px(18.5))
-                                                            .text_color(if answer.is_some() {
-                                                                ink
-                                                            } else {
-                                                                muted
-                                                            })
+                                                            .flex()
+                                                            .items_center()
+                                                            .justify_between()
                                                             .child(
-                                                                answer.unwrap_or_else(|| {
-                                                                    "Thinking…".to_owned()
-                                                                }),
-                                                            ),
-                                                    )
-                                                    .when_some(copy_text, |this, text| {
-                                                        this.child(
-                                                            div()
-                                                                .flex()
-                                                                .justify_end()
-                                                                .child(
+                                                                div()
+                                                                    .text_size(px(11.5))
+                                                                    .font_weight(
+                                                                        FontWeight::SEMIBOLD,
+                                                                    )
+                                                                    .text_color(accent)
+                                                                    .child(heading),
+                                                            )
+                                                            .when_some(copy_text, |this, text| {
+                                                                this.child(
                                                                     div()
                                                                         .id(SharedString::from(
                                                                             format!(
-                                                                                "vayu-ai-copy-fu-{idx}"
+                                                                                "vayu-ai-copy-sec-{idx}"
                                                                             ),
                                                                         ))
-                                                                        .px(px(6.0))
-                                                                        .py(px(2.0))
-                                                                        .rounded(px(6.0))
+                                                                        .px(px(7.0))
+                                                                        .py(px(2.5))
+                                                                        .rounded(px(999.0))
                                                                         .hover(move |s| {
                                                                             s.bg(pill_hover)
                                                                         })
@@ -773,62 +684,194 @@ impl RenderOnce for VayuAiDrawer {
                                                                             },
                                                                         )
                                                                         .child("Copy"),
-                                                                ),
-                                                        )
-                                                    }),
-                                            )
-                                    }
-                                }
-                            })),
-                    )
-                    .child(
-                        div()
-                            .relative()
-                            .flex()
-                            .items_center()
-                            .gap(px(6.0))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .px(px(11.0))
-                                    .py(px(7.0))
-                                    .rounded(px(12.0))
-                                    .bg(pill_bg)
-                                    .child(prompt_entity),
+                                                                )
+                                                            }),
+                                                    )
+                                                    .child(div().w_full().h(px(1.0)).bg(hairline))
+                                                    .child(
+                                                        div()
+                                                            .text_size(px(13.0))
+                                                            .line_height(px(20.0))
+                                                            .text_color(if body.is_some() {
+                                                                ink
+                                                            } else {
+                                                                muted
+                                                            })
+                                                            .child(body.unwrap_or_else(|| {
+                                                                "Reading page…".to_owned()
+                                                            })),
+                                                    )
+                                            }
+                                            AiEntry::FollowUp { question, answer } => {
+                                                let copy_text = answer.clone();
+                                                div()
+                                                    .id(SharedString::from(format!(
+                                                        "vayu-ai-fu-{idx}"
+                                                    )))
+                                                    .flex()
+                                                    .flex_col()
+                                                    .gap(px(8.0))
+                                                    .child(
+                                                        div()
+                                                            .flex()
+                                                            .justify_end()
+                                                            .child(
+                                                                div()
+                                                                    .max_w(px(drawer_w * 0.82))
+                                                                    .px(px(12.0))
+                                                                    .py(px(6.5))
+                                                                    .rounded(px(14.0))
+                                                                    .bg(pill_bg)
+                                                                    .border(px(1.0))
+                                                                    .border_color(pill_border)
+                                                                    .text_size(px(12.0))
+                                                                    .text_color(ink)
+                                                                    .child(question),
+                                                            ),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .flex()
+                                                            .flex_col()
+                                                            .gap(px(4.0))
+                                                            .child(
+                                                                div()
+                                                                    .text_size(px(13.0))
+                                                                    .line_height(px(20.0))
+                                                                    .text_color(
+                                                                        if answer.is_some() {
+                                                                            ink
+                                                                        } else {
+                                                                            muted
+                                                                        },
+                                                                    )
+                                                                    .child(
+                                                                        answer.unwrap_or_else(
+                                                                            || {
+                                                                                "Thinking…"
+                                                                                    .to_owned()
+                                                                            },
+                                                                        ),
+                                                                    ),
+                                                            )
+                                                            .when_some(copy_text, |this, text| {
+                                                                this.child(
+                                                                    div()
+                                                                        .flex()
+                                                                        .justify_end()
+                                                                        .child(
+                                                                            div()
+                                                                                .id(SharedString::from(format!(
+                                                                                    "vayu-ai-copy-fu-{idx}"
+                                                                                )))
+                                                                                .px(px(7.0))
+                                                                                .py(px(2.5))
+                                                                                .rounded(px(999.0))
+                                                                                .hover(move |s| {
+                                                                                    s.bg(pill_hover)
+                                                                                })
+                                                                                .cursor_pointer()
+                                                                                .text_size(px(10.5))
+                                                                                .text_color(muted)
+                                                                                .on_click(move |_, _, cx| {
+                                                                                    cx.write_to_clipboard(
+                                                                                        ClipboardItem::new_string(
+                                                                                            text.clone(),
+                                                                                        ),
+                                                                                    );
+                                                                                })
+                                                                                .child("Copy"),
+                                                                        ),
+                                                                )
+                                                            }),
+                                                    )
+                                            }
+                                        };
+                                        if crate::sidebar::motion_clock::still() {
+                                            block.into_any_element()
+                                        } else {
+                                            block
+                                                .with_animation(
+                                                    SharedString::from(format!(
+                                                        "vayu-ai-entry-fade-{idx}"
+                                                    )),
+                                                    Animation::new(duration),
+                                                    |el, t| el.opacity(0.2 + 0.8 * t),
+                                                )
+                                                .into_any_element()
+                                        }
+                                    })),
                             )
                             .child(
                                 div()
-                                    .id("vayu-ai-send")
-                                    .px(px(11.0))
-                                    .py(px(7.0))
-                                    .rounded(px(12.0))
-                                    .bg(hsla(DEEP_PINE_TEAL))
-                                    .hover(|s| s.bg(hsla(SAGE_OLIVE)))
-                                    .cursor_pointer()
-                                    .text_size(px(12.0))
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(hsla(OBSIDIAN_INK))
-                                    .on_click(move |_, window, cx| {
-                                        let text = send_entity.read(cx).text().to_owned();
-                                        if !text.trim().is_empty() {
-                                            send_entity.update(cx, |input, cx| {
-                                                input.set_text(String::new(), false, cx);
-                                            });
-                                            let clip = cx
-                                                .read_from_clipboard()
-                                                .and_then(|item| item.text())
-                                                .unwrap_or_default();
-                                            send_query(
-                                                text,
-                                                send_title.clone(),
-                                                send_url.clone(),
-                                                clip,
-                                            );
-                                            window.refresh();
-                                        }
-                                    })
-                                    .child(if busy { "…" } else { "Ask" }),
+                                    .relative()
+                                    .rounded(px(14.0))
+                                    .child(vayu_luminous_ring(
+                                        "vayu-ai-prompt-aura",
+                                        14.0,
+                                        self.dark,
+                                        0.70,
+                                    ))
+                                    .child(
+                                        div()
+                                            .relative()
+                                            .rounded(px(14.0))
+                                            .bg(prompt_inner_bg)
+                                            .p(px(5.0))
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(6.0))
+                                            .child(
+                                                div()
+                                                    .flex_1()
+                                                    .min_w_0()
+                                                    .px(px(8.0))
+                                                    .py(px(4.0))
+                                                    .child(prompt_entity),
+                                            )
+                                            .child(
+                                                div()
+                                                    .id("vayu-ai-send")
+                                                    .px(px(12.0))
+                                                    .py(px(6.5))
+                                                    .rounded(px(10.0))
+                                                    .bg(linear_gradient(
+                                                        135.0,
+                                                        linear_color_stop(hsla(SUNSET_CORAL), 0.0),
+                                                        linear_color_stop(hsla(OCHRE_GOLD), 1.0),
+                                                    ))
+                                                    .hover(|s| s.opacity(0.92))
+                                                    .cursor_pointer()
+                                                    .text_size(px(11.5))
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .text_color(hsla(IMPASTO_INK))
+                                                    .on_click(move |_, window, cx| {
+                                                        let text =
+                                                            send_entity.read(cx).text().to_owned();
+                                                        if !text.trim().is_empty() {
+                                                            send_entity.update(cx, |input, cx| {
+                                                                input.set_text(
+                                                                    String::new(),
+                                                                    false,
+                                                                    cx,
+                                                                );
+                                                            });
+                                                            let clip = cx
+                                                                .read_from_clipboard()
+                                                                .and_then(|item| item.text())
+                                                                .unwrap_or_default();
+                                                            send_query(
+                                                                text,
+                                                                send_title.clone(),
+                                                                send_url.clone(),
+                                                                clip,
+                                                            );
+                                                            window.refresh();
+                                                        }
+                                                    })
+                                                    .child(if busy { "…" } else { "Send" }),
+                                            ),
+                                    ),
                             ),
                     ),
             )
