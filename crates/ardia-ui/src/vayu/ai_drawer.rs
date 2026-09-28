@@ -382,7 +382,7 @@ impl RenderOnce for VayuAiDrawer {
         let drawer_top = self.card.y + DRAWER_MARGIN;
 
         let quick_actions = [
-            ("Summarize page", "Summary", "Summarize this page concisely."),
+            ("Summarize", "Summary", "Summarize this page concisely."),
             (
                 "Key Takeaways",
                 "Key Takeaways",
