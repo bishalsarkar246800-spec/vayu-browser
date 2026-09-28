@@ -632,7 +632,7 @@ impl RenderOnce for VayuAiDrawer {
                                     .gap(px(16.0))
                                     .children(entries.into_iter().enumerate().map(|(idx, entry)| {
                                         let duration =
-                                            Duration::from_millis(180);
+                                            Duration::from_millis(240 + ((idx as u64) * 55).min(220));
                                         let block = match entry {
                                             AiEntry::Section { heading, body } => {
                                                 let copy_text = body.clone();
