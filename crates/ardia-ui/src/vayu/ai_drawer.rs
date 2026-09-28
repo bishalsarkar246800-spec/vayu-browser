@@ -810,7 +810,7 @@ impl RenderOnce for VayuAiDrawer {
                                         "vayu-ai-prompt-aura",
                                         14.0,
                                         self.dark,
-                                        0.70,
+                                        0.85,
                                     ))
                                     .child(
                                         div()
