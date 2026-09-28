@@ -484,7 +484,7 @@ impl RenderOnce for VayuAiDrawer {
                                                             .child(if has_provider {
                                                                 "Ready"
                                                             } else {
-                                                                "Connect"
+                                                                "Setup"
                                                             }),
                                                     ),
                                             ),
