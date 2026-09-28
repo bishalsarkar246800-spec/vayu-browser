@@ -22,7 +22,7 @@ use crate::vayu::touch_grass::{PINE_TEAL_GLOW, SUNSET_CORAL, vayu_luminous_ring}
 use crate::window::chrome::Chrome;
 use crate::window::layout::Rect;
 
-pub const DRAWER_WIDTH: f32 = 348.0;
+pub const DRAWER_WIDTH: f32 = 356.0;
 pub const DRAWER_MARGIN: f32 = 12.0;
 
 #[derive(Clone, Debug)]
