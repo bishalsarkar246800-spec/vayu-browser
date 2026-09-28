@@ -869,7 +869,7 @@ impl RenderOnce for VayuAiDrawer {
                                                             window.refresh();
                                                         }
                                                     })
-                                                    .child(if busy { "…" } else { "Send" }),
+                                                    .child(if busy { "…" } else { "Ask" }),
                                             ),
                                     ),
                             ),
