@@ -391,7 +391,7 @@ impl RenderOnce for VayuAiDrawer {
         ];
 
         let panel_fill = hsla(if self.dark {
-            RgbaColor::rgba8(18, 25, 24, 0.72)
+            RgbaColor::rgba8(18, 25, 24, 0.70)
         } else {
             RgbaColor::rgba8(247, 243, 232, 0.80)
         });
@@ -407,7 +407,7 @@ impl RenderOnce for VayuAiDrawer {
             .bg(linear_gradient(
                 180.0,
                 linear_color_stop(
-                    hsla(SUNSET_CORAL.with_alpha(if self.dark { 0.15 } else { 0.12 })),
+                    hsla(SUNSET_CORAL.with_alpha(if self.dark { 0.12 } else { 0.10 })),
                     0.0,
                 ),
                 linear_color_stop(
