@@ -390,18 +390,28 @@ impl RenderOnce for VayuAiDrawer {
             ),
         ];
 
-        let header_wash = div()
+        let panel_fill = hsla(if self.dark {
+            RgbaColor::rgba8(18, 25, 24, 0.72)
+        } else {
+            RgbaColor::rgba8(247, 243, 232, 0.80)
+        });
+        let panel_rim = hsla(if self.dark {
+            RgbaColor::white(0.14)
+        } else {
+            RgbaColor::white(0.58)
+        });
+        let full_wash = div()
             .absolute()
             .inset_0()
             .rounded(px(18.0))
             .bg(linear_gradient(
-                132.0,
+                180.0,
                 linear_color_stop(
-                    hsla(SUNSET_CORAL.with_alpha(if self.dark { 0.22 } else { 0.16 })),
+                    hsla(SUNSET_CORAL.with_alpha(if self.dark { 0.15 } else { 0.12 })),
                     0.0,
                 ),
                 linear_color_stop(
-                    hsla(PINE_TEAL_GLOW.with_alpha(if self.dark { 0.20 } else { 0.14 })),
+                    hsla(DEEP_PINE_TEAL.with_alpha(if self.dark { 0.14 } else { 0.10 })),
                     1.0,
                 ),
             ));
@@ -426,7 +436,10 @@ impl RenderOnce for VayuAiDrawer {
             .child(
                 vayu_liquid_glass_panel(18.0, self.dark)
                     .size_full()
-                    .child(header_wash)
+                    .bg(panel_fill)
+                    .border(px(1.0))
+                    .border_color(panel_rim)
+                    .child(full_wash)
                     .child(
                         div()
                             .relative()
