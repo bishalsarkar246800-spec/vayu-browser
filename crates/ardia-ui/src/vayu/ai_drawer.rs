@@ -391,7 +391,7 @@ impl RenderOnce for VayuAiDrawer {
         ];
 
         let panel_fill = hsla(if self.dark {
-            RgbaColor::rgba8(18, 25, 24, 0.70)
+            RgbaColor::rgba8(18, 25, 24, 0.68)
         } else {
             RgbaColor::rgba8(247, 243, 232, 0.80)
         });
