@@ -392,10 +392,8 @@ impl RenderOnce for VayuAiDrawer {
 
         let header_wash = div()
             .absolute()
-            .top_0()
-            .left_0()
-            .right_0()
-            .h(px(118.0))
+            .inset_0()
+            .rounded(px(18.0))
             .bg(linear_gradient(
                 132.0,
                 linear_color_stop(
