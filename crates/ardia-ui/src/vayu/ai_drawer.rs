@@ -422,6 +422,9 @@ impl RenderOnce for VayuAiDrawer {
             .top(px(drawer_top))
             .w(px(drawer_w))
             .h(px(drawer_h))
+            .bg(gpui::transparent_black())
+            .rounded(px(18.0))
+            .overflow_hidden()
             .child(
                 vayu_liquid_glass_panel(18.0, self.dark)
                     .size_full()
