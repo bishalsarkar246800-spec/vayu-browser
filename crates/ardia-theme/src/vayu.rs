@@ -14,7 +14,7 @@ pub const OBSIDIAN_BASE: RgbaColor = RgbaColor::hex(0x141918);
 pub const OBSIDIAN_SURFACE: RgbaColor = RgbaColor::rgba8(24, 30, 29, 0.58);
 pub const OBSIDIAN_INK: RgbaColor = RgbaColor::hex(0xF3F5F2);
 pub const OBSIDIAN_MUTED: RgbaColor = RgbaColor::rgba8(181, 206, 219, 0.76);
-pub const OBSIDIAN_SPECULAR_RIM: RgbaColor = RgbaColor::white(0.14);
+pub const OBSIDIAN_SPECULAR_RIM: RgbaColor = RgbaColor::white(0.18);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VayuSkyPhase {
