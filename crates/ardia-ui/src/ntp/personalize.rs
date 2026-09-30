@@ -527,7 +527,7 @@ fn panel(
         .bg(linear_gradient(
             135.0,
             linear_color_stop(
-                hsla(SUNSET_CORAL.with_alpha(if dark { 0.12 } else { 0.10 })),
+                hsla(SUNSET_CORAL.with_alpha(if dark { 0.14 } else { 0.12 })),
                 0.0,
             ),
             linear_color_stop(
