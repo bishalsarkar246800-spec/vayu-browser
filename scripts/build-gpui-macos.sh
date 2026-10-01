@@ -21,7 +21,7 @@ place, and the bundle is signed ad hoc so macOS launches it.
 Options:
   --release            Build with the release profile (default: debug)
   --brand <dev|release>
-                       dev (the default) names the app "Ardia Dev" and gives it the old app's
+                       dev (the default) names the app "Vayu" and gives it the old app's
                        Debug icon (crates/ardia-app/resources/AppIcon-Dev.icon), so a local
                        build never looks like the Ardia people install; release keeps "Ardia"
                        and AppIcon.icon (scripts/release/gpui-archive.sh passes it). Either icon
@@ -193,7 +193,7 @@ binary="$profile_dir/$profile/ardia"
 out="${out:-$repo/target/gpui-app}"
 [[ "$out" == /* ]] || out="$PWD/$out"
 out="${out%/}"
-app="$out/Ardia.app"
+app="$out/Vayu.app"
 staging_root=""
 swap_lock="$out/.ardia-app-swap"
 holding_swap=0
@@ -481,7 +481,7 @@ if [[ $dry -eq 1 ]]; then
 else
   staging_root="$(mktemp -d "$out/.ardia-app-partial.XXXXXX")"
 fi
-staging="$staging_root/Ardia.app"
+staging="$staging_root/Vayu.app"
 contents="$staging/Contents"
 run mkdir -p "$contents/MacOS" "$contents/Frameworks" "$contents/Resources"
 run cp "$binary" "$contents/MacOS/ardia"
@@ -534,8 +534,8 @@ compile_styled_icon() {
 }
 if [[ "$brand" == dev ]]; then
   styled_icon=AppIcon-Dev
-  run plutil -replace CFBundleName -string "Ardia Dev" "$contents/Info.plist"
-  run plutil -replace CFBundleDisplayName -string "Ardia Dev" "$contents/Info.plist"
+  run plutil -replace CFBundleName -string "Vayu" "$contents/Info.plist"
+  run plutil -replace CFBundleDisplayName -string "Vayu" "$contents/Info.plist"
 else
   styled_icon=AppIcon
 fi
