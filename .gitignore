@@ -66,3 +66,13 @@ apps/browser/sim-out/
 *.db
 report.*.json
 apps/site/public/demo/*.wasm
+
+out/
+*.local
+.env.build*
+Build_of_New_Browser/
+cargo-target/
+ardia-engines/
+app-out/
+*.dmg
+*.sparsebundle
