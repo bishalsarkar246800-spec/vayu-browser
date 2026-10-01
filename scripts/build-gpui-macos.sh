@@ -21,7 +21,7 @@ place, and the bundle is signed ad hoc so macOS launches it.
 Options:
   --release            Build with the release profile (default: debug)
   --brand <dev|release>
-                       dev (the default) names the app "Vayu" and gives it the old app's
+                       dev (the default) names the app "Ardia Dev" and gives it the old app's
                        Debug icon (crates/ardia-app/resources/AppIcon-Dev.icon), so a local
                        build never looks like the Ardia people install; release keeps "Ardia"
                        and AppIcon.icon (scripts/release/gpui-archive.sh passes it). Either icon
@@ -543,21 +543,16 @@ run cp "$crate/resources/Ardia.sdef" "$contents/Resources/Ardia.sdef"
 if [[ $dry -eq 0 ]]; then
   xmllint --noout "$contents/Resources/Ardia.sdef"
 fi
-if [[ -d "$icon_source" ]]; then
+if [[ -f "$crate/resources/Vayu.icns" ]]; then
+  run cp "$crate/resources/Vayu.icns" "$contents/Resources/Vayu.icns"
+  run plutil -replace CFBundleIconFile -string "Vayu.icns" "$contents/Info.plist"
+elif [[ -d "$icon_source" ]]; then
   if [[ $dry -eq 1 ]]; then
     run iconutil -c icns "<AppIcon.iconset from $icon_source>" -o "$icon_cache"
   else
     build_icon
   fi
   run cp "$icon_cache" "$contents/Resources/AppIcon.icns"
-fi
-if [[ $dry -eq 1 ]]; then
-  run xcrun actool --compile "<a temporary folder>" --app-icon "$styled_icon" "$styled_icon_dir/$styled_icon.icon"
-elif [[ -d "$styled_icon_dir/$styled_icon.icon" ]] && compile_styled_icon "$styled_icon"; then
-  plutil -replace CFBundleIconFile -string "$styled_icon" "$contents/Info.plist"
-  plutil -replace CFBundleIconName -string "$styled_icon" "$contents/Info.plist"
-else
-  printf 'build-gpui-macos: warning: %s.icon could not be compiled (actool); the app keeps a flat icon that ignores the Dark, Clear and Tinted icon styles\n' "$styled_icon" >&2
 fi
 
 
