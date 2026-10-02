@@ -67,3 +67,37 @@ impl VayuSkyPhase {
                 ),
                 Self::GoldenSunset => (
                     RgbaColor::hex(0x231B16),
+                    RgbaColor::hex(0x3B2B1E),
+                    OCHRE_GOLD,
+                ),
+                Self::TwilightDusk => (
+                    RgbaColor::hex(0x10141C),
+                    RgbaColor::hex(0x1C2E30),
+                    PALE_MIST_BLUE,
+                ),
+            };
+        }
+        match self {
+            Self::MorningMist => (PALE_MIST_BLUE, WARM_CREAM, SAGE_OLIVE),
+            Self::WarmDaylight => (
+                RgbaColor::hex(0xDCE7E2),
+                WARM_CREAM,
+                DEEP_PINE_TEAL,
+            ),
+            Self::GoldenSunset => (
+                RgbaColor::hex(0xF1D59B),
+                WARM_CREAM,
+                OCHRE_GOLD,
+            ),
+            Self::TwilightDusk => (
+                RgbaColor::hex(0xB8C7D4),
+                RgbaColor::hex(0xE8E4D8),
+                DEEP_PINE_TEAL,
+            ),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
