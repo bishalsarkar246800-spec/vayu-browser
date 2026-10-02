@@ -101,3 +101,29 @@ impl VayuSkyPhase {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sky_phase_maps_every_hour_of_the_day() {
+        assert_eq!(VayuSkyPhase::from_hour(6), VayuSkyPhase::MorningMist);
+        assert_eq!(VayuSkyPhase::from_hour(13), VayuSkyPhase::WarmDaylight);
+        assert_eq!(VayuSkyPhase::from_hour(18), VayuSkyPhase::GoldenSunset);
+        assert_eq!(VayuSkyPhase::from_hour(22), VayuSkyPhase::TwilightDusk);
+        assert_eq!(VayuSkyPhase::from_hour(2), VayuSkyPhase::TwilightDusk);
+    }
+
+    #[test]
+    fn impeller_and_obsidian_palettes_have_distinct_stops() {
+        for phase in [
+            VayuSkyPhase::MorningMist,
+            VayuSkyPhase::WarmDaylight,
+            VayuSkyPhase::GoldenSunset,
+            VayuSkyPhase::TwilightDusk,
+        ] {
+            let light = phase.sky_stops(false);
+            let dark = phase.sky_stops(true);
+            assert_ne!(light.0, dark.0);
+            assert!(!phase.label().is_empty());
+            assert!(!phase.subtitle().is_empty());
+        }
+    }
+}
