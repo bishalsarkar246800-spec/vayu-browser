@@ -11,6 +11,7 @@ pub mod profile_theme;
 pub mod theme_file;
 pub mod theme_look;
 pub mod tokens;
+pub mod vayu;
 
 pub use color::{ColorSpace, Hsl, Oklab, RgbaColor};
 pub use grain::{GrainTexture, GrainTile};
@@ -30,6 +31,7 @@ pub use profile_theme::{
 pub use tokens::{
     AreaLightPalette, ColorRoles, DARK, DiaTokens, LIGHT, ProfileColor, ProfileColorSpec,
 };
+pub use vayu::VayuSkyPhase;
 
 pub const fn theme_version() -> &'static str {
     env!("CARGO_PKG_VERSION")

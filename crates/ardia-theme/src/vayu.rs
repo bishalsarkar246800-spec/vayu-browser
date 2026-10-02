@@ -1,0 +1,36 @@
+use crate::color::RgbaColor;
+
+pub const WARM_CREAM: RgbaColor = RgbaColor::hex(0xF7F3E8);
+pub const SAGE_OLIVE: RgbaColor = RgbaColor::hex(0x6E8B57);
+pub const DEEP_PINE_TEAL: RgbaColor = RgbaColor::hex(0x28594E);
+pub const OCHRE_GOLD: RgbaColor = RgbaColor::hex(0xE5B54F);
+pub const PALE_MIST_BLUE: RgbaColor = RgbaColor::hex(0xB5CEDB);
+pub const IMPASTO_INK: RgbaColor = RgbaColor::hex(0x1D2722);
+pub const IMPASTO_MUTED: RgbaColor = RgbaColor::rgba8(40, 89, 78, 0.78);
+pub const IMPASTO_GLASS_TINT: RgbaColor = RgbaColor::rgba8(247, 243, 232, 0.74);
+pub const IMPASTO_SPECULAR_RIM: RgbaColor = RgbaColor::white(0.55);
+
+pub const OBSIDIAN_BASE: RgbaColor = RgbaColor::hex(0x141918);
+pub const OBSIDIAN_SURFACE: RgbaColor = RgbaColor::rgba8(20, 28, 26, 0.62);
+pub const OBSIDIAN_INK: RgbaColor = RgbaColor::hex(0xF3F5F2);
+pub const OBSIDIAN_MUTED: RgbaColor = RgbaColor::rgba8(181, 206, 219, 0.76);
+pub const OBSIDIAN_SPECULAR_RIM: RgbaColor = RgbaColor::white(0.14);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VayuSkyPhase {
+    MorningMist,
+    WarmDaylight,
+    GoldenSunset,
+    TwilightDusk,
+}
+
+impl VayuSkyPhase {
+    pub const fn from_hour(hour: u32) -> Self {
+        match hour {
+            5..=10 => Self::MorningMist,
+            11..=16 => Self::WarmDaylight,
+            17..=20 => Self::GoldenSunset,
+            _ => Self::TwilightDusk,
+        }
+    }
+
