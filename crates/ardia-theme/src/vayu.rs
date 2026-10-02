@@ -34,3 +34,36 @@ impl VayuSkyPhase {
         }
     }
 
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::MorningMist => "Morning Mist",
+            Self::WarmDaylight => "Warm Daylight",
+            Self::GoldenSunset => "Golden Sunset",
+            Self::TwilightDusk => "Twilight Dusk",
+        }
+    }
+
+    pub const fn subtitle(self) -> &'static str {
+        match self {
+            Self::MorningMist => "Fresh air, clear mind",
+            Self::WarmDaylight => "Steady light, calm focus",
+            Self::GoldenSunset => "Golden hour, unhurried pace",
+            Self::TwilightDusk => "Quiet evening, low glare",
+        }
+    }
+
+    pub const fn sky_stops(self, dark: bool) -> (RgbaColor, RgbaColor, RgbaColor) {
+        if dark {
+            return match self {
+                Self::MorningMist => (
+                    RgbaColor::hex(0x16222B),
+                    RgbaColor::hex(0x22383B),
+                    PALE_MIST_BLUE,
+                ),
+                Self::WarmDaylight => (
+                    RgbaColor::hex(0x14211E),
+                    RgbaColor::hex(0x213A32),
+                    SAGE_OLIVE,
+                ),
+                Self::GoldenSunset => (
+                    RgbaColor::hex(0x231B16),
