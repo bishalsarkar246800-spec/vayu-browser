@@ -432,8 +432,8 @@ settings! {
     element_outlines: "elementOutlines" => bool = true, any, true;
     interface_style: "interfaceStyle" => InterfaceStyle = InterfaceStyle::Glass, any, true;
     window_buttons: "windowButtons" => WindowButtons = WindowButtons::Native, any, false;
-    glass_tint_with_theme: "glassTintWithTheme" => bool = false, any, true;
-    glass_tint_amount: "glassTintAmount" => f64 = 0.8, fraction, true;
+    glass_tint_with_theme: "glassTintWithTheme" => bool = true, any, true;
+    glass_tint_amount: "glassTintAmount" => f64 = 0.65, fraction, true;
     fade_unloaded_tabs: "fadeUnloadedTabs" => bool = false, any, true;
     strike_sleeping_tabs: "strikeSleepingTabs" => bool = false, any, true;
     warn_before_closing_tab_group: "warnBeforeClosingTabGroup" => bool = true, any, true;
