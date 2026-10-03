@@ -159,6 +159,11 @@ pub fn vayu_liquid_glass_panel(corner: f32, dark: bool) -> Div {
     } else {
         rgba(ardia_theme::vayu::IMPASTO_SPECULAR_RIM)
     };
+    let top_glint = if dark {
+        rgba(RgbaColor::white(0.18))
+    } else {
+        rgba(RgbaColor::white(0.68))
+    };
     div()
         .relative()
         .overflow_hidden()
@@ -175,6 +180,15 @@ pub fn vayu_liquid_glass_panel(corner: f32, dark: bool) -> Div {
                 .rounded(px(corner))
                 .style(LiquidGlassStyle::Regular)
                 .tint(tint),
+        )
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .left(px(corner * 0.6))
+                .right(px(corner * 0.6))
+                .h(px(1.0))
+                .bg(top_glint),
         )
 }
 
