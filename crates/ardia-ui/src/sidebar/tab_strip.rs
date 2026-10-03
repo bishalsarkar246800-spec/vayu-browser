@@ -3600,6 +3600,20 @@ fn strip_items(c: &Chrome, frame: &StripFrame) -> AnyElement {
     let content = end + GAP + room_for_new_tab;
     let strength = crate::sidebar::strip_motion::edge_strength(scrolled, page_width, content);
     let clip_shown = if scrolled < 0.5 { 0.0 } else { flare };
+    let raw_clip_left = left - flare + clip_shown;
+    let clip_left = if frame.floating {
+        raw_clip_left
+    } else {
+        raw_clip_left.max(c.layout.card.x)
+    };
+    let clip_shift = clip_left - (left - flare);
+    let raw_clip_right = left + page_width + flare;
+    let clip_right = if frame.floating {
+        raw_clip_right
+    } else {
+        raw_clip_right.min(c.layout.card.right())
+    };
+    let clip_width = (clip_right - clip_left).max(0.0);
     let items_right = if pinned {
         flare + room_for_new_tab + count_room
     } else {
@@ -3615,8 +3629,8 @@ fn strip_items(c: &Chrome, frame: &StripFrame) -> AnyElement {
         })
         .collect();
     let view = crate::sidebar::strip_modes::StripView {
-        left: scrolled + clip_shown,
-        right: scrolled + page_width + flare * 2.0 - items_right,
+        left: scrolled + clip_shift,
+        right: scrolled + clip_shift + clip_width - items_right,
     };
     let members = if even {
         crate::sidebar::strip_modes::group_member_spans(
@@ -4101,16 +4115,16 @@ fn strip_items(c: &Chrome, frame: &StripFrame) -> AnyElement {
                 .id("tab-strip-clip")
                 .debug_selector(|| "tab-strip-clip".into())
                 .absolute()
-                .left(px(left - flare + clip_shown))
+                .left(px(clip_left))
                 .top_0()
-                .w(px(page_width + flare * 2.0 - clip_shown))
+                .w(px(clip_width))
                 .h(px(STRIP_HEIGHT))
                 .overflow_hidden()
                 .child(crate::primitives::edge_fade::edge_fade(
                     div()
                         .id("tab-strip-items")
                         .absolute()
-                        .left(px(-clip_shown))
+                        .left(px(-clip_shift))
                         .top_0()
                         .bottom_0()
                         .right(px(items_right))
@@ -4185,7 +4199,7 @@ fn strip_items(c: &Chrome, frame: &StripFrame) -> AnyElement {
             crate::sidebar::strip_modes::edge_playing(
                 c,
                 &tab,
-                crate::sidebar::strip_modes::Side::Left(left - flare + clip_shown),
+                crate::sidebar::strip_modes::Side::Left(clip_left),
             )
         }))
         .children(edges.1.map(|tab| {
@@ -4231,7 +4245,8 @@ pub fn tab_strip(c: &Chrome, rect: Rect) -> AnyElement {
                 full_screen,
             ),
         )
-    };
+    }
+    .max(c.layout.card.x + c.layout.frame.radius + FLARE);
     let downloads = crate::sidebar::header::has_downloads(c);
     let fit = if rect.w < STRIP_LABEL_FROM {
         crate::sidebar::update_button::Fit::Icon
