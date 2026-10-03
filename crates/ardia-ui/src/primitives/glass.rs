@@ -148,6 +148,36 @@ pub fn liquid_glass_shell(corner: f32, tint: gpui::Hsla) -> Div {
         )
 }
 
+pub fn vayu_liquid_glass_panel(corner: f32, dark: bool) -> Div {
+    let tint = if dark {
+        rgba(ardia_theme::vayu::OBSIDIAN_SURFACE)
+    } else {
+        rgba(ardia_theme::vayu::IMPASTO_GLASS_TINT)
+    };
+    let rim = if dark {
+        rgba(ardia_theme::vayu::OBSIDIAN_SPECULAR_RIM)
+    } else {
+        rgba(ardia_theme::vayu::IMPASTO_SPECULAR_RIM)
+    };
+    div()
+        .relative()
+        .overflow_hidden()
+        .rounded(px(corner))
+        .border_1()
+        .border_color(rim)
+        .shadow(glass_shadow(GlassShadowSize::Panel))
+        .shadow_outside_only()
+        .child(
+            liquid_glass()
+                .id(PANEL_GLASS_ID)
+                .absolute()
+                .inset_0()
+                .rounded(px(corner))
+                .style(LiquidGlassStyle::Regular)
+                .tint(tint),
+        )
+}
+
 pub fn pinned_grid_glass_group(profile: &str) -> u64 {
     let mut hash = PINNED_GRID_GLASS_GROUP;
     for byte in profile.as_bytes() {
