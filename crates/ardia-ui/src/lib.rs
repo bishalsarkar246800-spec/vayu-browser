@@ -38,6 +38,7 @@ pub mod swipe_pager;
 pub mod switch_tab;
 pub mod sync_api;
 pub mod theme_editor;
+pub mod vayu;
 pub mod window;
 
 #[cfg(test)]
@@ -89,7 +90,7 @@ pub fn open_browser_window(
     let bounds = window::frame_bounds(browser.frame.as_ref(), window::DEFAULT_SIZE, cx);
     let options = window::window_options(window::WindowSpec {
         bounds,
-        title: "Ardia",
+        title: "Vayu",
         lights,
         min: size(
             px(ardia_theme::layout::MIN_WINDOW_WIDTH),
