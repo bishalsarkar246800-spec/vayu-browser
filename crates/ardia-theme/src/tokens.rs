@@ -460,15 +460,15 @@ pub enum ProfileColor {
 
 impl ProfileColor {
     pub const ALL: [ProfileColor; 9] = [
-        ProfileColor::Plum,
+        ProfileColor::Green,
+        ProfileColor::Yellow,
         ProfileColor::Blue,
+        ProfileColor::Neutral,
+        ProfileColor::Plum,
         ProfileColor::Purple,
         ProfileColor::Pink,
         ProfileColor::Red,
         ProfileColor::Orange,
-        ProfileColor::Yellow,
-        ProfileColor::Green,
-        ProfileColor::Neutral,
     ];
 
     pub const NEW_PROFILE_CYCLE: [ProfileColor; 7] = [
@@ -741,18 +741,24 @@ const ORANGE: ProfileColorSpec = spec(
     0xD87249,
     Some(AreaLightPalette::Orange),
 );
-const YELLOW: ProfileColorSpec = spec(
-    ProfileColor::Yellow,
-    "Yellow",
-    0xE3AC38,
-    Some(AreaLightPalette::Yellow),
-);
-const GREEN: ProfileColorSpec = spec(
-    ProfileColor::Green,
-    "Green",
-    0x3EB489,
-    Some(AreaLightPalette::Green),
-);
+const YELLOW: ProfileColorSpec = ProfileColorSpec {
+    color: ProfileColor::Yellow,
+    name: "Ochre Gold",
+    swatch: hex(0xE5B54F),
+    palette: Some(AreaLightPalette::Yellow),
+    power_up: Some(hex(0xE5B54F)),
+    tint: Some(hex(0x6E5624)),
+    action: Some(hex(0xE5B54F)),
+};
+const GREEN: ProfileColorSpec = ProfileColorSpec {
+    color: ProfileColor::Green,
+    name: "Pine Teal",
+    swatch: hex(0x28594E),
+    palette: Some(AreaLightPalette::Green),
+    power_up: Some(hex(0x28594E)),
+    tint: Some(hex(0x141918)),
+    action: Some(hex(0xE5B54F)),
+};
 const NEUTRAL: ProfileColorSpec = spec(ProfileColor::Neutral, "Neutral", 0x8E8E93, None);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
