@@ -17,7 +17,7 @@ impl ColorChoice {
     pub fn preset(&self) -> ProfileColor {
         match self {
             ColorChoice::Preset(color) => *color,
-            ColorChoice::Other(_) => ProfileColor::Plum,
+            ColorChoice::Other(_) => ProfileColor::Green,
         }
     }
 
@@ -31,7 +31,7 @@ impl ColorChoice {
 
 impl Default for ColorChoice {
     fn default() -> Self {
-        ColorChoice::Preset(ProfileColor::Plum)
+        ColorChoice::Preset(ProfileColor::Green)
     }
 }
 
