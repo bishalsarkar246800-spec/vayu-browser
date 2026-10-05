@@ -11,7 +11,7 @@ use crate::scale::px;
 use crate::settings::SettingsWindowView;
 
 pub const COMMAND: &str = "settings:updates:";
-pub const APP: &str = "Ardia";
+pub const APP: &str = "Vayu";
 pub const NOT_SET_UP: &str = "Updates aren't set up for this build.";
 pub const FOLLOW_EVERY: Duration = Duration::from_millis(400);
 pub const FOLLOW_FOR: Duration = Duration::from_secs(120);
