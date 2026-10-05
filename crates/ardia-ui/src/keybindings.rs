@@ -26,7 +26,7 @@ pub struct RunReservedCommand {
     pub id: SharedString,
 }
 
-actions!(ardia_ui, [Dismiss]);
+actions!(ardia_ui, [Dismiss, ToggleVayuAi]);
 
 pub const APP_CONTEXT: &str = "ArdiaWindow";
 pub const BROWSER_CONTEXT: &str = "BrowserWindow";
@@ -675,6 +675,15 @@ pub fn fixed_bindings() -> Vec<KeyBinding> {
     list.push(KeyBinding::new("escape", Dismiss, Some(BROWSER_CONTEXT)));
     list.push(KeyBinding::new("escape", Dismiss, Some(LITTLE_CONTEXT)));
     list.push(KeyBinding::new("escape", Dismiss, Some(APP_CONTEXT)));
+    list.push(KeyBinding::new(
+        if cfg!(target_os = "macos") {
+            "cmd-shift-a"
+        } else {
+            "ctrl-shift-a"
+        },
+        ToggleVayuAi,
+        Some(BROWSER_CONTEXT),
+    ));
     list.extend(SWITCHER_KEYS.iter().map(|keys| {
         KeyBinding::new(
             keys,
