@@ -166,7 +166,7 @@ fn utility_title(kind: UtilityWindowKind) -> &'static str {
         UtilityWindowKind::Settings => "Settings",
         UtilityWindowKind::Import => "Import",
         UtilityWindowKind::Onboarding => "Welcome to Ardia",
-        UtilityWindowKind::Intro => "Ardia",
+        UtilityWindowKind::Intro => "Vayu",
         UtilityWindowKind::PluginInspector => ardia_ui::plugins::inspector::TITLE,
     })
 }
@@ -1895,7 +1895,7 @@ fn ask_without_a_window(
 fn bind_menu_keys(cx: &mut App) {
     use crate::menu_bridge::native;
     let bar = native::menu_bar(&ardia_engine::macos::menu::MenuContext {
-        app_name: "Ardia".into(),
+        app_name: "Vayu".into(),
         ..Default::default()
     });
     let mut bindings = Vec::new();
