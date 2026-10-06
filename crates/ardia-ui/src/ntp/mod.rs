@@ -407,6 +407,12 @@ pub fn new_tab_page(c: &Chrome, page: Rect, tab: &Tab, hero_covered: bool) -> An
             c.window.id.clone(),
             crate::onboarding::tour::Anchor::Page,
         ))
+        .when(!incognito, |this| {
+            this.child(crate::vayu::touch_grass::touch_grass_backdrop(
+                page,
+                c.look.dark,
+            ))
+        })
         .when_some(power_up(c, tab, page, local), |this, layer| {
             this.child(layer)
         })
