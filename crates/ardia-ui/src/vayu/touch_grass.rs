@@ -149,3 +149,128 @@ pub fn touch_grass_backdrop(_page: Rect, dark: bool) -> AnyElement {
 
     let ambient_veil = div().absolute().inset_0().bg(linear_gradient(
         180.0,
+        linear_color_stop(hsla(zenith.with_alpha(glaze_top)), 0.0),
+        linear_color_stop(hsla(horizon.with_alpha(glaze_bottom)), 1.0),
+    ));
+
+    let breathing_glow = if crate::sidebar::motion_clock::still() {
+        div()
+            .absolute()
+            .inset_0()
+            .bg(hsla(accent.with_alpha(if dark { 0.05 } else { 0.04 })))
+            .into_any_element()
+    } else {
+        div()
+            .absolute()
+            .inset_0()
+            .with_animation(
+                SharedString::from("vayu-canvas-breath"),
+                Animation::new(Duration::from_millis(9000)).repeat(),
+                move |el, t| {
+                    let wave = 0.5 - 0.5 * (t * std::f32::consts::TAU).cos();
+                    let alpha = if dark {
+                        0.02 + 0.06 * wave
+                    } else {
+                        0.02 + 0.05 * wave
+                    };
+                    el.bg(linear_gradient(
+                        180.0,
+                        linear_color_stop(hsla(accent.with_alpha(0.0)), 0.0),
+                        linear_color_stop(hsla(accent.with_alpha(alpha)), 1.0),
+                    ))
+                },
+            )
+            .into_any_element()
+    };
+
+    div()
+        .id("vayu-touch-grass-canvas")
+        .debug_selector(|| "vayu-touch-grass-canvas".into())
+        .absolute()
+        .inset_0()
+        .overflow_hidden()
+        .child(
+            img(canvas_image(dark))
+                .absolute()
+                .inset_0()
+                .size_full()
+                .object_fit(ObjectFit::Cover)
+                .opacity(canvas_opacity),
+        )
+        .child(ambient_veil)
+        .child(breathing_glow)
+        .into_any_element()
+}
+
+#[derive(IntoElement)]
+pub struct VayuHub {
+    dark: bool,
+    bar: Rect,
+    page: Rect,
+    tab_id: ardia_state::TabId,
+    emit: crate::msg::Emit,
+}
+
+impl VayuHub {
+    pub fn new(c: &Chrome, page: Rect, bar: Rect, tab: &Tab) -> Self {
+        Self {
+            dark: c.look.dark,
+            bar,
+            page,
+            tab_id: tab.id.clone(),
+            emit: c.emit.clone(),
+        }
+    }
+}
+
+impl RenderOnce for VayuHub {
+    fn render(self, window: &mut gpui::Window, cx: &mut gpui::App) -> impl IntoElement {
+        let ink = hsla(if self.dark { OBSIDIAN_INK } else { IMPASTO_INK });
+        let pill_bg = hsla(if self.dark {
+            RgbaColor::rgba8(22, 30, 28, 0.52)
+        } else {
+            RgbaColor::rgba8(247, 243, 232, 0.68)
+        });
+        let pill_border = hsla(if self.dark {
+            RgbaColor::white(0.14)
+        } else {
+            DEEP_PINE_TEAL.with_alpha(0.14)
+        });
+        let pill_hover_bg = hsla(if self.dark {
+            RgbaColor::rgba8(34, 48, 44, 0.72)
+        } else {
+            RgbaColor::rgba8(255, 252, 245, 0.88)
+        });
+        let pill_hover_border = hsla(if self.dark {
+            OCHRE_GOLD.with_alpha(0.45)
+        } else {
+            DEEP_PINE_TEAL.with_alpha(0.32)
+        });
+        let pill_shadow = vec![BoxShadow {
+            color: hsla(if self.dark {
+                PINE_TEAL_GLOW.with_alpha(0.26)
+            } else {
+                DEEP_PINE_TEAL.with_alpha(0.16)
+            }),
+            offset: point(px(0.0), px(4.0)),
+            blur_radius: px(14.0),
+            spread_radius: px(0.0),
+            inset: false,
+        }];
+
+        let notes_open_state = window.use_keyed_state(
+            SharedString::from("vayu-hub-notes-open"),
+            cx,
+            |_, _| false,
+        );
+        let notes_open = *notes_open_state.read(cx);
+
+        let scratch_entity = window.use_keyed_state(
+            SharedString::from("vayu-hub-scratchpad-input"),
+            cx,
+            |_window, cx| {
+                let mut input = TextInput::new("Write a quick note…", cx);
+                let initial = storage::load_scratchpad().text;
+                if !initial.is_empty() {
+                    input.set_text(initial, false, cx);
+                }
