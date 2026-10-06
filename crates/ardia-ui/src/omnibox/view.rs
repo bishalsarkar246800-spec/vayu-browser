@@ -1052,9 +1052,14 @@ fn surface(c: &Chrome, variant: Variant) -> gpui::Div {
         .border(px(HAIRLINE))
         .border_color(p.ntp_bar_border);
     if variant.hero() {
-        base.p(px(HERO_INSET)).shadow(vec![
-            shadow(black.opacity(0.08), 0.5, 2.),
-            shadow(black.opacity(0.04), 2., 1.),
+        let glass_fill = hsla(if c.look.dark {
+            RgbaColor::rgba8(22, 28, 27, 0.65)
+        } else {
+            RgbaColor::rgba8(247, 243, 232, 0.78)
+        });
+        base.bg(glass_fill).p(px(HERO_INSET)).shadow(vec![
+            shadow(black.opacity(0.14), 2.0, 12.0),
+            shadow(black.opacity(0.06), 0.5, 2.0),
         ])
     } else {
         base.shadow(vec![shadow(
