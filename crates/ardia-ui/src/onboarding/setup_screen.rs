@@ -175,7 +175,7 @@ impl OnboardingWindowView {
             SetupCode::Applied(_) => Some(super::screens::section_layout(
                 "You're set up",
                 Some(
-                    "Ardia now looks the way you made it on ardia.dev. Search and privacy are still yours to choose, so those come next.",
+                    "Vayu now looks the way you made it. Search and privacy are still yours to choose, so those come next.",
                 ),
                 None,
                 Vec::new(),
@@ -218,7 +218,7 @@ impl OnboardingWindowView {
                         "Search, privacy and default browser stay yours to pick here.",
                     )));
                 Some(super::screens::section_layout(
-                    "Have a setup code from ardia.dev?",
+                    "Have a Vayu setup code?",
                     Some(
                         "Paste the code from the demo. It brings the layout, look and pinned apps you picked there.",
                     ),
