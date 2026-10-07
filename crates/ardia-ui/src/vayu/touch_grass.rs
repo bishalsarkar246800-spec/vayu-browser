@@ -274,3 +274,101 @@ impl RenderOnce for VayuHub {
                 if !initial.is_empty() {
                     input.set_text(initial, false, cx);
                 }
+                input
+            },
+        );
+        let current_note = scratch_entity.read(cx).text().to_owned();
+        let saved_state = window.use_keyed_state(
+            SharedString::from("vayu-hub-scratchpad-saved"),
+            cx,
+            |_, _| current_note.clone(),
+        );
+        if current_note != *saved_state.read(cx) {
+            storage::save_scratchpad(&current_note);
+            saved_state.update(cx, |saved, _| {
+                *saved = current_note.clone();
+            });
+        }
+
+        let hub_top = (self.bar.bottom() + 18.0).min((self.page.h - 110.0).max(self.bar.bottom()));
+        let hub_w = self.bar.w.clamp(380.0, 680.0);
+        let hub_left = ((self.page.w - hub_w) / 2.0).max(16.0);
+        let tab_id = self.tab_id.clone();
+        let emit = self.emit.clone();
+        let toggle_notes = notes_open_state.clone();
+        let notes_shadow = pill_shadow.clone();
+
+        let ai_inner_bg = hsla(if self.dark {
+            RgbaColor::rgba8(20, 32, 30, 0.86)
+        } else {
+            RgbaColor::rgba8(250, 246, 238, 0.90)
+        });
+        let ai_hover_bg = hsla(if self.dark {
+            SAGE_OLIVE.with_alpha(0.38)
+        } else {
+            RgbaColor::rgba8(255, 252, 245, 0.98)
+        });
+
+        div()
+            .id("vayu-hub-anchor")
+            .debug_selector(|| "vayu-hub".into())
+            .absolute()
+            .left(px(hub_left))
+            .top(px(hub_top))
+            .w(px(hub_w))
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(10.0))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(8.0))
+                    .children(WORKSPACES.into_iter().map(|(name, url)| {
+                        let tab_id = tab_id.clone();
+                        let emit = emit.clone();
+                        let hover_shadow = pill_shadow.clone();
+                        div()
+                            .id(SharedString::from(format!("vayu-ws-{name}")))
+                            .px(px(13.0))
+                            .py(px(6.0))
+                            .rounded(px(999.0))
+                            .bg(pill_bg)
+                            .border(px(1.0))
+                            .border_color(pill_border)
+                            .hover(move |s| {
+                                s.bg(pill_hover_bg)
+                                    .border_color(pill_hover_border)
+                                    .shadow(hover_shadow)
+                            })
+                            .cursor_pointer()
+                            .text_size(px(12.0))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(ink)
+                            .on_click(emit.click(Msg::Navigate {
+                                tab: tab_id,
+                                input: url.to_owned(),
+                            }))
+                            .child(name)
+                    }))
+                    .child(
+                        div()
+                            .id("vayu-hub-notes-toggle")
+                            .px(px(13.0))
+                            .py(px(6.0))
+                            .rounded(px(999.0))
+                            .bg(if notes_open { pill_hover_bg } else { pill_bg })
+                            .border(px(1.0))
+                            .border_color(if notes_open {
+                                pill_hover_border
+                            } else {
+                                pill_border
+                            })
+                            .hover(move |s| {
+                                s.bg(pill_hover_bg)
+                                    .border_color(pill_hover_border)
+                                    .shadow(notes_shadow)
+                            })
+                            .cursor_pointer()
