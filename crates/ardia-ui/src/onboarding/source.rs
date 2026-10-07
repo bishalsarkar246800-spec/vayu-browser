@@ -933,7 +933,8 @@ impl OnboardingWindowView {
                     .justify_between()
                     .children((0..FLOW_DOTS).map(|_| {
                         div()
-                            .size(px(FLOW_DOT))
+                            .w(px(FLOW_DOT * 2.5))
+                            .h(px(FLOW_DOT))
                             .rounded_full()
                             .bg(ink.progress_track)
                     })),

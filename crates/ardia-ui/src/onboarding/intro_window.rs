@@ -426,7 +426,7 @@ pub fn intro_options(cx: &App) -> WindowOptions {
     WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         titlebar: Some(TitlebarOptions {
-            title: Some("Ardia".into()),
+            title: Some("Vayu".into()),
             appears_transparent: true,
             traffic_light_position: Some(gpui::point(gpui::px(-200.), gpui::px(-200.))),
         }),
