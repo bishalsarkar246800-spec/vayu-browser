@@ -536,7 +536,7 @@ impl OnboardingWindowView {
                 let body = vec![self.radios(id, "quit", &copy::QUIT_CHOICES, &current, fcx, cx)];
                 section_layout(
                     "When you quit and come back?",
-                    Some("What Ardia opens to."),
+                    Some("What Vayu opens to."),
                     None,
                     body,
                     &ink,
@@ -887,7 +887,7 @@ impl OnboardingWindowView {
         );
         section_layout(
             "Where are you coming from?",
-            Some("Ardia sets itself up the way you're used to."),
+            Some("Vayu sets itself up the way you're used to."),
             None,
             body,
             &ink,
@@ -1131,7 +1131,7 @@ impl OnboardingWindowView {
             .into_any_element();
         section_layout(
             "Keep your favorite apps handy",
-            Some("Pin the apps you use most. They stay put when you open Ardia."),
+            Some("Pin the apps you use most. They stay put when you open Vayu."),
             None,
             vec![grid],
             &ink,
@@ -1160,11 +1160,11 @@ impl OnboardingWindowView {
         let mut body = vec![parts::option_check(
             "onboarding-default",
             Some(parts::card_symbol("globe", &ink)),
-            "Set Ardia as default browser",
+            "Set Vayu as default browser",
             if system.is_default {
-                "Ardia is already your default browser"
+                "Vayu is already your default browser"
             } else {
-                "Open links and web pages in Ardia"
+                "Open links and web pages in Vayu"
             },
             default_on,
             system.is_default,
@@ -1195,7 +1195,7 @@ impl OnboardingWindowView {
             body.push(parts::option_check(
                 "onboarding-dock",
                 Some(parts::card_symbol("dock.rectangle", &ink)),
-                "Add Ardia to Dock",
+                "Add Vayu to Dock",
                 "Quick access whenever you need it",
                 dock,
                 false,
@@ -1210,7 +1210,7 @@ impl OnboardingWindowView {
         body.push(parts::option_check(
             "onboarding-login",
             Some(parts::card_symbol("power", &ink)),
-            "Open Ardia at login",
+            "Open Vayu at login",
             "Ready when you sign in",
             login,
             false,
@@ -1226,7 +1226,7 @@ impl OnboardingWindowView {
                 .into_any_element(),
         ];
         section_layout(
-            "Make Ardia your default?",
+            "Make Vayu your default?",
             Some("Links from everywhere open here."),
             None,
             body,
@@ -1467,7 +1467,7 @@ impl OnboardingWindowView {
                     if restore {
                         Vec::new()
                     } else {
-                        vec!["Ardia starts fresh each launch".to_owned()]
+                        vec!["Vayu starts fresh each launch".to_owned()]
                     },
                 )
             }
