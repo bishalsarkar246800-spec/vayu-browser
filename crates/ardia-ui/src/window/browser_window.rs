@@ -6347,6 +6347,12 @@ impl BrowserWindowView {
                     panel_motion.appear,
                 ))
             })
+            .when_some(
+                (!page_full)
+                    .then(|| crate::vayu::shield_pill::render_popover(&chrome, card))
+                    .flatten(),
+                |this, popover| this.child(deferred(popover).with_priority(3)),
+            )
             .children(
                 finds
                     .iter()
