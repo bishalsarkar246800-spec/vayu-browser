@@ -153,3 +153,86 @@ pub fn render_popover(c: &Chrome, card: Rect) -> Option<AnyElement> {
     });
     let chip_hover = hsla(if dark {
         ardia_theme::RgbaColor::white(0.15)
+    } else {
+        ardia_theme::RgbaColor::rgba8(110, 139, 87, 0.18)
+    });
+    let width = 248.0;
+    let left = (card.right() - width - 12.0).max(card.x + 12.0);
+    let top = card.y + 44.0;
+    let idle_count = idle.len();
+
+    Some(
+        div()
+            .id("vayu-shield-popover")
+            .debug_selector(|| "vayu-shield-popover".into())
+            .absolute()
+            .left(px(left))
+            .top(px(top))
+            .w(px(width))
+            .child(
+                vayu_liquid_glass_panel(14.0, dark)
+                    .p(px(12.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .relative()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .text_size(px(12.5))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(ink)
+                                    .child(if shield_on {
+                                        "Vayu Shield Active"
+                                    } else {
+                                        "Vayu Shield Paused"
+                                    }),
+                            )
+                            .child(
+                                div()
+                                    .id("vayu-shield-close")
+                                    .px(px(6.0))
+                                    .py(px(2.0))
+                                    .rounded(px(6.0))
+                                    .hover(move |s| s.bg(chip_hover))
+                                    .cursor_pointer()
+                                    .text_size(px(11.0))
+                                    .text_color(muted)
+                                    .on_click(|_, window, _| {
+                                        close_popover();
+                                        window.refresh();
+                                    })
+                                    .child("✕"),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .relative()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .text_size(px(11.5))
+                            .child(div().text_color(muted).child("Blocked this session"))
+                            .child(
+                                div()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(ink)
+                                    .child(blocked.to_string()),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .relative()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .text_size(px(11.5))
+                            .child(div().text_color(muted).child("Sleeping tabs"))
+                            .child(
+                                div()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(ink)
