@@ -92,3 +92,64 @@ pub fn shield_pill(c: &Chrome) -> AnyElement {
         OCHRE_GOLD
     });
     let ink = hsla(if dark { OBSIDIAN_INK } else { IMPASTO_INK });
+    let hover_bg = hsla(if dark {
+        ardia_theme::RgbaColor::white(0.11)
+    } else {
+        DEEP_PINE_TEAL.with_alpha(0.11)
+    });
+    let hover_border = hsla(if dark {
+        ardia_theme::RgbaColor::white(0.22)
+    } else {
+        DEEP_PINE_TEAL.with_alpha(0.26)
+    });
+    let tip = format!("Vayu Shield • {blocked} blocked this session");
+    div()
+        .id("vayu-shield-pill")
+        .debug_selector(|| "vayu-shield-pill".into())
+        .h(px(PILL_HEIGHT))
+        .px(px(7.0))
+        .rounded(px(PILL_HEIGHT / 2.0))
+        .border(px(1.0))
+        .border_color(gpui::transparent_black())
+        .hover(move |s| s.bg(hover_bg).border_color(hover_border))
+        .flex()
+        .items_center()
+        .gap(px(5.0))
+        .cursor_pointer()
+        .tooltip(tooltip(tip.into(), c.p))
+        .child(icon(Icon::Shield, 13.5, shield_color))
+        .when(blocked > 0, |this| {
+            this.child(
+                div()
+                    .text_size(px(11.0))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(ink)
+                    .child(blocked.to_string()),
+            )
+        })
+        .on_click(|_, window, _| {
+            toggle_popover();
+            window.refresh();
+        })
+        .into_any_element()
+}
+
+pub fn render_popover(c: &Chrome, card: Rect) -> Option<AnyElement> {
+    if !POPOVER_OPEN.load(Ordering::Relaxed) {
+        return None;
+    }
+    let dark = c.look.dark;
+    let blocked = session_blocked_count();
+    let summary = sleep_summary(c.state);
+    let idle = sleepable_background_tabs(c.state, c.window.id.as_str());
+    let blocker = c.host.content_blocker();
+    let shield_on = blocker.as_ref().is_none_or(|b| b.enabled);
+    let ink = hsla(if dark { OBSIDIAN_INK } else { IMPASTO_INK });
+    let muted = hsla(if dark { OBSIDIAN_MUTED } else { IMPASTO_MUTED });
+    let chip_bg = hsla(if dark {
+        ardia_theme::RgbaColor::white(0.08)
+    } else {
+        ardia_theme::RgbaColor::rgba8(40, 89, 78, 0.08)
+    });
+    let chip_hover = hsla(if dark {
+        ardia_theme::RgbaColor::white(0.15)
