@@ -1898,6 +1898,7 @@ fn pane_bar(c: &Chrome, pane: PaneBar, feed: &ToolbarFeed) -> AnyElement {
     if let Some(shown) = tab.filter(|_| pane.in_split) {
         controls = controls.child(pane_buttons(&bar, shown, split_room.buttons_right));
     }
+    let has_update = update.is_some();
     if let (Some(button), Some(left)) = (update, update_left) {
         controls = controls.child(
             div()
@@ -1905,6 +1906,22 @@ fn pane_bar(c: &Chrome, pane: PaneBar, feed: &ToolbarFeed) -> AnyElement {
                 .left(px(left))
                 .top(px(row.center - crate::sidebar::update_button::HEIGHT / 2.0))
                 .child(button),
+        );
+    }
+    if !pane.in_split && pane.width >= 540.0 {
+        let shield_right = if has_update {
+            168.0
+        } else if plan.items.count() > 0 {
+            104.0
+        } else {
+            14.0
+        };
+        controls = controls.child(
+            div()
+                .absolute()
+                .right(px(shield_right))
+                .top(px(row.center - crate::vayu::shield_pill::PILL_HEIGHT / 2.0))
+                .child(crate::vayu::shield_pill::shield_pill(c)),
         );
     }
     div()
