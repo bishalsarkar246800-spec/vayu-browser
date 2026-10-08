@@ -111,7 +111,7 @@ pub fn shield_pill(c: &Chrome) -> AnyElement {
         .rounded(px(PILL_HEIGHT / 2.0))
         .border(px(1.0))
         .border_color(gpui::transparent_black())
-        .hover(move |s| s.bg(hover_bg).border_color(hover_border))
+        .hover(move |s| s.bg(hover_bg).bg(hover_bg))
         .flex()
         .items_center()
         .gap(px(5.0))
@@ -236,3 +236,42 @@ pub fn render_popover(c: &Chrome, card: Rect) -> Option<AnyElement> {
                                 div()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(ink)
+                                    .child(summary.asleep_tabs.to_string()),
+                            ),
+                    )
+                    .when(idle_count > 0, |this| {
+                        this.child(
+                            div()
+                                .id("vayu-shield-sleep-now")
+                                .relative()
+                                .mt(px(2.0))
+                                .px(px(10.0))
+                                .py(px(6.0))
+                                .rounded(px(8.0))
+                                .bg(chip_bg)
+                                .hover(move |s| s.bg(chip_hover))
+                                .cursor_pointer()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(ink)
+                                .on_click(c.emit.click(Msg::SleepFromMenu(idle)))
+                                .child(format!("Sleep {idle_count} idle tab(s)")),
+                        )
+                    }),
+            )
+            .into_any_element(),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ram_estimate_scales_linearly_with_sleeping_tabs() {
+        let state = BrowserState::default();
+        let s = sleep_summary(&state);
+        assert_eq!(s.ram_saved_mb, s.asleep_tabs * ESTIMATED_MB_PER_SLEEPING_TAB);
+        assert_eq!(session_blocked_count(), 0);
+    }
+}
