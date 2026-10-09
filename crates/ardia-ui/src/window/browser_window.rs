@@ -27,7 +27,7 @@ use crate::content::toolbar::{is_new_tab_page, shows_extension_new_tab_page};
 use crate::content::web_slot::{PageSlots, SlotCorners, docked_corners, placeholder, web_slot};
 use crate::host::UiHost;
 use crate::host_data::{HostLink, HostTopics};
-use crate::keybindings::{self, Dismiss, RunCommand, RunReservedCommand};
+use crate::keybindings::{self, Dismiss, RunCommand, RunReservedCommand, ToggleVayuAi};
 use crate::look::{Look, ui_font};
 use crate::msg::{Emit, FindMsg, Msg, RenameTarget};
 use crate::ntp::new_tab_page;
@@ -6290,6 +6290,10 @@ impl BrowserWindowView {
                 Self::close_prompt_takes_escape_first::<crate::primitives::text_input::Cancel>,
             ))
             .on_action(cx.listener(Self::on_dismiss))
+            .on_action(cx.listener(|_this, _: &ToggleVayuAi, window, _cx| {
+                crate::vayu::ai_drawer::toggle_global();
+                window.refresh();
+            }))
             .when(!browser.profile_id.is_incognito(), |this| {
                 let emit = self.emit.clone();
                 this.on_drop(move |paths: &gpui::ExternalPaths, window, cx| {
@@ -6347,6 +6351,12 @@ impl BrowserWindowView {
                     panel_motion.appear,
                 ))
             })
+            .when_some(
+                (!page_full)
+                    .then(|| crate::vayu::ai_drawer::render_drawer(&chrome, card))
+                    .flatten(),
+                |this, drawer| this.child(deferred(drawer).with_priority(3)),
+            )
             .when_some(
                 (!page_full)
                     .then(|| crate::vayu::shield_pill::render_popover(&chrome, card))
