@@ -188,3 +188,176 @@ fn run_provider_request(
                 "model": model,
                 "stream": false,
                 "messages": [{ "role": "user", "content": full_prompt }]
+            });
+            return post_json(&endpoint, None, &payload, extract_ollama_text);
+        }
+        let endpoint = format!("{trimmed}/chat/completions");
+        let payload = serde_json::json!({
+            "model": model,
+            "messages": [{ "role": "user", "content": full_prompt }]
+        });
+        return post_json(
+            &endpoint,
+            cfg.openai_api_key.as_deref(),
+            &payload,
+            extract_openai_text,
+        );
+    }
+    if let Some(api_key) = cfg.openai_api_key.as_deref() {
+        let model = cfg.model.as_deref().unwrap_or("gpt-4o-mini");
+        let payload = serde_json::json!({
+            "model": model,
+            "messages": [{ "role": "user", "content": full_prompt }]
+        });
+        return post_json(
+            "https://api.openai.com/v1/chat/completions",
+            Some(api_key),
+            &payload,
+            extract_openai_text,
+        );
+    }
+    Err(())
+}
+
+fn post_json(
+    endpoint: &str,
+    bearer: Option<&str>,
+    payload: &serde_json::Value,
+    extract: fn(&serde_json::Value) -> Option<String>,
+) -> Result<String, ()> {
+    let body = payload.to_string();
+    let mut cmd = Command::new("/usr/bin/curl");
+    cmd.args([
+        "-sS",
+        "--max-time",
+        "20",
+        "-H",
+        "Content-Type: application/json",
+    ]);
+    if let Some(token) = bearer {
+        cmd.args(["-H", &format!("Authorization: Bearer {token}")]);
+    }
+    cmd.args(["-d", &body, endpoint]);
+    let out = cmd.output().map_err(|_| ())?;
+    if !out.status.success() {
+        return Err(());
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let json = serde_json::from_str::<serde_json::Value>(&text).map_err(|_| ())?;
+    extract(&json).ok_or(())
+}
+
+fn extract_gemini_text(json: &serde_json::Value) -> Option<String> {
+    json.get("candidates")?
+        .get(0)?
+        .get("content")?
+        .get("parts")?
+        .get(0)?
+        .get("text")?
+        .as_str()
+        .map(str::to_owned)
+}
+
+fn extract_openai_text(json: &serde_json::Value) -> Option<String> {
+    json.get("choices")?
+        .get(0)?
+        .get("message")?
+        .get("content")?
+        .as_str()
+        .map(str::to_owned)
+}
+
+fn extract_ollama_text(json: &serde_json::Value) -> Option<String> {
+    json.get("message")?
+        .get("content")?
+        .as_str()
+        .map(str::to_owned)
+}
+
+pub fn render_drawer(c: &Chrome, card: Rect) -> Option<AnyElement> {
+    if !is_open() {
+        return None;
+    }
+    let active_title = c
+        .active
+        .map(|tab| tab.display_title())
+        .unwrap_or_else(|| "New Tab".to_owned());
+    let active_url = c
+        .active
+        .map(|tab| tab.url.clone())
+        .unwrap_or_default();
+    Some(
+        VayuAiDrawer {
+            dark: c.look.dark,
+            card,
+            active_title,
+            active_url,
+        }
+        .into_any_element(),
+    )
+}
+
+#[derive(IntoElement)]
+struct VayuAiDrawer {
+    dark: bool,
+    card: Rect,
+    active_title: String,
+    active_url: String,
+}
+
+impl RenderOnce for VayuAiDrawer {
+    fn render(self, window: &mut gpui::Window, cx: &mut gpui::App) -> impl IntoElement {
+        let has_provider = load_ai_config().has_provider();
+        let (busy, entries, show_setup) = {
+            let guard = shared_state().lock();
+            let setup = guard.setup_open || (!has_provider && !guard.setup_dismissed);
+            (guard.busy, guard.entries.clone(), setup)
+        };
+        if busy {
+            window.request_animation_frame();
+        }
+        let ink = hsla(if self.dark { OBSIDIAN_INK } else { IMPASTO_INK });
+        let muted = hsla(if self.dark {
+            OBSIDIAN_MUTED
+        } else {
+            IMPASTO_MUTED
+        });
+        let accent = hsla(if self.dark {
+            OCHRE_GOLD
+        } else {
+            DEEP_PINE_TEAL
+        });
+        let hairline = hsla(if self.dark {
+            ardia_theme::RgbaColor::white(0.10)
+        } else {
+            DEEP_PINE_TEAL.with_alpha(0.14)
+        });
+        let pill_bg = hsla(if self.dark {
+            ardia_theme::RgbaColor::white(0.08)
+        } else {
+            ardia_theme::RgbaColor::rgba8(40, 89, 78, 0.08)
+        });
+        let pill_hover = hsla(if self.dark {
+            ardia_theme::RgbaColor::white(0.15)
+        } else {
+            ardia_theme::RgbaColor::rgba8(110, 139, 87, 0.18)
+        });
+
+        let prompt_entity = window.use_keyed_state(
+            SharedString::from("vayu-ai-drawer-prompt"),
+            cx,
+            |_window, cx| TextInput::new("Ask anything about this page...", cx),
+        );
+        let key_entity = window.use_keyed_state(
+            SharedString::from("vayu-ai-key-input"),
+            cx,
+            |_window, cx| TextInput::new("Paste API key…", cx),
+        );
+        let send_entity = prompt_entity.clone();
+        let save_key_entity = key_entity.clone();
+        let send_title = self.active_title.clone();
+        let send_url = self.active_url.clone();
+
+        let drawer_h = (self.card.h - DRAWER_MARGIN * 2.0).max(260.0);
+        let drawer_w = DRAWER_WIDTH.min((self.card.w - 24.0).max(268.0));
+        let drawer_left = self.card.right() - drawer_w - DRAWER_MARGIN;
