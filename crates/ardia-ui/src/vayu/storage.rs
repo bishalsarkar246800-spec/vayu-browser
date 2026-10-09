@@ -72,3 +72,69 @@ pub fn save_scratchpad_at(root: &Path, text: &str) -> std::io::Result<()> {
 }
 
 pub fn load_scratchpad() -> ScratchpadData {
+    load_scratchpad_at(&data_root())
+}
+
+pub fn save_scratchpad(text: &str) {
+    let _ = save_scratchpad_at(&data_root(), text);
+}
+
+pub fn parse_dotenv(contents: &str) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    for raw_line in contents.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let stripped = line.strip_prefix("export ").unwrap_or(line).trim();
+        let Some((key, value)) = stripped.split_once('=') else {
+            continue;
+        };
+        let key = key.trim();
+        if key.is_empty() {
+            continue;
+        }
+        let val = value.trim();
+        let unquoted = if (val.starts_with('"') && val.ends_with('"') && val.len() >= 2)
+            || (val.starts_with('\'') && val.ends_with('\'') && val.len() >= 2)
+        {
+            &val[1..val.len() - 1]
+        } else {
+            val
+        };
+        if !unquoted.is_empty() {
+            map.insert(key.to_owned(), unquoted.to_owned());
+        }
+    }
+    map
+}
+
+pub fn save_env_entry_at(path: &Path, key: &str, value: &str) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut map = fs::read_to_string(path)
+        .map(|raw| parse_dotenv(&raw))
+        .unwrap_or_default();
+    map.insert(key.trim().to_owned(), value.trim().to_owned());
+    let mut keys: Vec<String> = map.keys().cloned().collect();
+    keys.sort();
+    let mut lines = String::new();
+    for k in keys {
+        if let Some(v) = map.get(&k) {
+            lines.push_str(&format!("{k}={v}\n"));
+        }
+    }
+    fs::write(path, lines)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
+    }
+    Ok(())
+}
+
+pub fn save_gemini_key(api_key: &str) -> std::io::Result<()> {
+    save_env_entry_at(&config_env_path(), "GEMINI_API_KEY", api_key)
+}
+
