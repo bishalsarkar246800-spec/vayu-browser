@@ -361,3 +361,124 @@ impl RenderOnce for VayuAiDrawer {
         let drawer_h = (self.card.h - DRAWER_MARGIN * 2.0).max(260.0);
         let drawer_w = DRAWER_WIDTH.min((self.card.w - 24.0).max(268.0));
         let drawer_left = self.card.right() - drawer_w - DRAWER_MARGIN;
+        let drawer_top = self.card.y + DRAWER_MARGIN;
+
+        let quick_actions = [
+            ("Summarize page", "Summary", "Summarize this page concisely."),
+            (
+                "Key takeaways",
+                "Key Takeaways",
+                "Extract the key takeaways as brief bullet points.",
+            ),
+        ];
+
+        div()
+            .id("vayu-ai-drawer")
+            .debug_selector(|| "vayu-ai-drawer".into())
+            .absolute()
+            .left(px(drawer_left))
+            .top(px(drawer_top))
+            .w(px(drawer_w))
+            .h(px(drawer_h))
+            .child(
+                vayu_liquid_glass_panel(18.0, self.dark)
+                    .size_full()
+                    .p(px(16.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(12.0))
+                    .child(
+                        div()
+                            .relative()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(8.0))
+                                    .child(
+                                        div()
+                                            .text_size(px(14.5))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(ink)
+                                            .child("Ask Vayu"),
+                                    )
+                                    .child(
+                                        div()
+                                            .id("vayu-ai-setup-toggle")
+                                            .px(px(7.0))
+                                            .py(px(2.5))
+                                            .rounded(px(999.0))
+                                            .hover(move |s| s.bg(pill_hover))
+                                            .cursor_pointer()
+                                            .text_size(px(10.5))
+                                            .text_color(muted)
+                                            .on_click(|_, window, _| {
+                                                let mut guard = shared_state().lock();
+                                                guard.setup_open = !guard.setup_open;
+                                                guard.setup_dismissed = false;
+                                                window.refresh();
+                                            })
+                                            .child(if has_provider { "Provider" } else { "Connect" }),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .id("vayu-ai-close")
+                                    .px(px(7.0))
+                                    .py(px(3.0))
+                                    .rounded(px(999.0))
+                                    .hover(move |s| s.bg(pill_hover))
+                                    .cursor_pointer()
+                                    .text_size(px(11.5))
+                                    .text_color(muted)
+                                    .on_click(|_, window, _| {
+                                        close_global();
+                                        window.refresh();
+                                    })
+                                    .child("✕"),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .relative()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(
+                                div()
+                                    .max_w(px(drawer_w - 36.0))
+                                    .px(px(10.0))
+                                    .py(px(4.5))
+                                    .rounded(px(999.0))
+                                    .bg(pill_bg)
+                                    .text_size(px(11.0))
+                                    .text_color(muted)
+                                    .overflow_hidden()
+                                    .child(self.active_title.clone()),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .relative()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .children(quick_actions.into_iter().map(|(label, heading, query)| {
+                                let title = self.active_title.clone();
+                                let url = self.active_url.clone();
+                                div()
+                                    .id(SharedString::from(format!("vayu-ai-quick-{label}")))
+                                    .px(px(11.0))
+                                    .py(px(5.0))
+                                    .rounded(px(999.0))
+                                    .bg(pill_bg)
+                                    .hover(move |s| s.bg(pill_hover))
+                                    .cursor_pointer()
+                                    .text_size(px(11.5))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(ink)
+                                    .on_click(move |_, window, cx| {
+                                        let clip = cx
