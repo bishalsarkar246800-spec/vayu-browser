@@ -673,3 +673,81 @@ impl RenderOnce for VayuAiDrawer {
                                                                 .text_color(muted)
                                                                 .on_click(move |_, _, cx| {
                                                                     cx.write_to_clipboard(
+                                                                        ClipboardItem::new_string(
+                                                                            text.clone(),
+                                                                        ),
+                                                                    );
+                                                                })
+                                                                .child("Copy"),
+                                                        )
+                                                    }),
+                                            )
+                                            .child(div().w_full().h(px(1.0)).bg(hairline))
+                                            .child(
+                                                div()
+                                                    .text_size(px(12.5))
+                                                    .line_height(px(18.5))
+                                                    .text_color(if body.is_some() {
+                                                        ink
+                                                    } else {
+                                                        muted
+                                                    })
+                                                    .child(
+                                                        body.unwrap_or_else(|| {
+                                                            "Reading page…".to_owned()
+                                                        }),
+                                                    ),
+                                            )
+                                    }
+                                    AiEntry::FollowUp { question, answer } => {
+                                        let copy_text = answer.clone();
+                                        div()
+                                            .id(SharedString::from(format!("vayu-ai-fu-{idx}")))
+                                            .flex()
+                                            .flex_col()
+                                            .gap(px(8.0))
+                                            .child(
+                                                div()
+                                                    .flex()
+                                                    .justify_end()
+                                                    .child(
+                                                        div()
+                                                            .max_w(px(drawer_w * 0.82))
+                                                            .px(px(11.0))
+                                                            .py(px(6.0))
+                                                            .rounded(px(14.0))
+                                                            .bg(pill_bg)
+                                                            .text_size(px(12.0))
+                                                            .text_color(ink)
+                                                            .child(question),
+                                                    ),
+                                            )
+                                            .child(
+                                                div()
+                                                    .flex()
+                                                    .flex_col()
+                                                    .gap(px(4.0))
+                                                    .child(
+                                                        div()
+                                                            .text_size(px(12.5))
+                                                            .line_height(px(18.5))
+                                                            .text_color(if answer.is_some() {
+                                                                ink
+                                                            } else {
+                                                                muted
+                                                            })
+                                                            .child(
+                                                                answer.unwrap_or_else(|| {
+                                                                    "Thinking…".to_owned()
+                                                                }),
+                                                            ),
+                                                    )
+                                                    .when_some(copy_text, |this, text| {
+                                                        this.child(
+                                                            div()
+                                                                .flex()
+                                                                .justify_end()
+                                                                .child(
+                                                                    div()
+                                                                        .id(SharedString::from(
+                                                                            format!(
