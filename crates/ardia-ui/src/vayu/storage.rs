@@ -138,3 +138,70 @@ pub fn save_gemini_key(api_key: &str) -> std::io::Result<()> {
     save_env_entry_at(&config_env_path(), "GEMINI_API_KEY", api_key)
 }
 
+pub fn save_local_endpoint(url: &str) -> std::io::Result<()> {
+    save_env_entry_at(&config_env_path(), "VAYU_AI_BASE_URL", url)
+}
+
+pub fn load_ai_config() -> VayuAiConfig {
+    let mut env_map = HashMap::new();
+    let mut candidates = vec![config_env_path(), data_root().join(".env")];
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd.join(".env"));
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        candidates.push(PathBuf::from(home).join(".vayu.env"));
+    }
+    for path in candidates {
+        if let Ok(raw) = fs::read_to_string(path) {
+            for (k, v) in parse_dotenv(&raw) {
+                env_map.entry(k).or_insert(v);
+            }
+        }
+    }
+    let pick = |name: &str| {
+        std::env::var(name)
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| env_map.get(name).cloned())
+    };
+    VayuAiConfig {
+        gemini_api_key: pick("GEMINI_API_KEY"),
+        openai_api_key: pick("OPENAI_API_KEY"),
+        base_url: pick("VAYU_AI_BASE_URL"),
+        model: pick("VAYU_AI_MODEL"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scratchpad_persists_round_trip() {
+        let dir = std::env::temp_dir().join(format!(
+            "vayu-scratchpad-test-{}",
+            ardia_state::store::now_ms()
+        ));
+        save_scratchpad_at(&dir, "Ship Vayu Liquid Glass").expect("save");
+        let loaded = load_scratchpad_at(&dir);
+        assert_eq!(loaded.text, "Ship Vayu Liquid Glass");
+        assert!(loaded.updated_at > 0);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn dotenv_parser_reads_quoted_and_exported_keys() {
+        let parsed = parse_dotenv(
+            "GEMINI_API_KEY=\"test-key-123\"\nexport VAYU_AI_MODEL='gemini-2.5-flash'\nEMPTY=\n",
+        );
+        assert_eq!(
+            parsed.get("GEMINI_API_KEY").map(String::as_str),
+            Some("test-key-123")
+        );
+        assert_eq!(
+            parsed.get("VAYU_AI_MODEL").map(String::as_str),
+            Some("gemini-2.5-flash")
+        );
+        assert!(!parsed.contains_key("EMPTY"));
+    }
+}
