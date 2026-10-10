@@ -812,3 +812,55 @@ impl RenderOnce for VayuAiDrawer {
                                     .on_click(move |_, window, cx| {
                                         let text = send_entity.read(cx).text().to_owned();
                                         if !text.trim().is_empty() {
+                                            send_entity.update(cx, |input, cx| {
+                                                input.set_text(String::new(), false, cx);
+                                            });
+                                            let clip = cx
+                                                .read_from_clipboard()
+                                                .and_then(|item| item.text())
+                                                .unwrap_or_default();
+                                            send_query(
+                                                text,
+                                                send_title.clone(),
+                                                send_url.clone(),
+                                                clip,
+                                            );
+                                            window.refresh();
+                                        }
+                                    })
+                                    .child(if busy { "…" } else { "Ask" }),
+                            ),
+                    ),
+            )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extractor_reads_gemini_openai_and_ollama_shapes() {
+        let gemini = serde_json::json!({
+            "candidates": [{ "content": { "parts": [{ "text": "Hello from Gemini" }] } }]
+        });
+        assert_eq!(
+            extract_gemini_text(&gemini).as_deref(),
+            Some("Hello from Gemini")
+        );
+        let openai = serde_json::json!({
+            "choices": [{ "message": { "content": "Hello from OpenAI" } }]
+        });
+        assert_eq!(
+            extract_openai_text(&openai).as_deref(),
+            Some("Hello from OpenAI")
+        );
+        let ollama = serde_json::json!({
+            "message": { "content": "Hello from Ollama" }
+        });
+        assert_eq!(
+            extract_ollama_text(&ollama).as_deref(),
+            Some("Hello from Ollama")
+        );
+    }
+}
