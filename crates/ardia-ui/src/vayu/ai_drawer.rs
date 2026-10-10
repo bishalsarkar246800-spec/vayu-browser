@@ -482,3 +482,107 @@ impl RenderOnce for VayuAiDrawer {
                                     .text_color(ink)
                                     .on_click(move |_, window, cx| {
                                         let clip = cx
+                                            .read_from_clipboard()
+                                            .and_then(|item| item.text())
+                                            .unwrap_or_default();
+                                        run_section_action(
+                                            heading,
+                                            query,
+                                            title.clone(),
+                                            url.clone(),
+                                            clip,
+                                        );
+                                        window.refresh();
+                                    })
+                                    .child(label)
+                            })),
+                    )
+                    .when(show_setup, |this| {
+                        this.child(
+                            div()
+                                .id("vayu-ai-setup-strip")
+                                .relative()
+                                .p(px(10.0))
+                                .rounded(px(12.0))
+                                .bg(pill_bg)
+                                .flex()
+                                .flex_col()
+                                .gap(px(7.0))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .justify_between()
+                                        .child(
+                                            div()
+                                                .text_size(px(11.0))
+                                                .font_weight(FontWeight::MEDIUM)
+                                                .text_color(ink)
+                                                .child("Connect AI Provider"),
+                                        )
+                                        .child(
+                                            div()
+                                                .id("vayu-ai-setup-dismiss")
+                                                .cursor_pointer()
+                                                .text_size(px(10.5))
+                                                .text_color(muted)
+                                                .on_click(|_, window, _| {
+                                                    let mut guard = shared_state().lock();
+                                                    guard.setup_open = false;
+                                                    guard.setup_dismissed = true;
+                                                    window.refresh();
+                                                })
+                                                .child("Dismiss"),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(6.0))
+                                        .child(
+                                            div()
+                                                .flex_1()
+                                                .min_w_0()
+                                                .px(px(8.0))
+                                                .py(px(4.5))
+                                                .rounded(px(8.0))
+                                                .bg(pill_bg)
+                                                .child(key_entity),
+                                        )
+                                        .child(
+                                            div()
+                                                .id("vayu-ai-save-key")
+                                                .px(px(9.0))
+                                                .py(px(5.0))
+                                                .rounded(px(8.0))
+                                                .bg(hsla(DEEP_PINE_TEAL))
+                                                .hover(|s| s.bg(hsla(SAGE_OLIVE)))
+                                                .cursor_pointer()
+                                                .text_size(px(11.0))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(hsla(OBSIDIAN_INK))
+                                                .on_click(move |_, window, cx| {
+                                                    let key = save_key_entity.read(cx).text().trim().to_owned();
+                                                    if !key.is_empty() && save_gemini_key(&key).is_ok() {
+                                                        save_key_entity.update(cx, |input, cx| {
+                                                            input.set_text(String::new(), false, cx);
+                                                        });
+                                                        let mut guard = shared_state().lock();
+                                                        guard.setup_open = false;
+                                                        guard.setup_dismissed = true;
+                                                        window.refresh();
+                                                    }
+                                                })
+                                                .child("Save"),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(6.0))
+                                        .child(
+                                            div()
+                                                .id("vayu-ai-local-11434")
+                                                .px(px(8.0))
