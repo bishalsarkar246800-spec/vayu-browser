@@ -751,3 +751,64 @@ impl RenderOnce for VayuAiDrawer {
                                                                     div()
                                                                         .id(SharedString::from(
                                                                             format!(
+                                                                                "vayu-ai-copy-fu-{idx}"
+                                                                            ),
+                                                                        ))
+                                                                        .px(px(6.0))
+                                                                        .py(px(2.0))
+                                                                        .rounded(px(6.0))
+                                                                        .hover(move |s| {
+                                                                            s.bg(pill_hover)
+                                                                        })
+                                                                        .cursor_pointer()
+                                                                        .text_size(px(10.5))
+                                                                        .text_color(muted)
+                                                                        .on_click(
+                                                                            move |_, _, cx| {
+                                                                                cx.write_to_clipboard(
+                                                                                    ClipboardItem::new_string(
+                                                                                        text.clone(),
+                                                                                    ),
+                                                                                );
+                                                                            },
+                                                                        )
+                                                                        .child("Copy"),
+                                                                ),
+                                                        )
+                                                    }),
+                                            )
+                                    }
+                                }
+                            })),
+                    )
+                    .child(
+                        div()
+                            .relative()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .px(px(11.0))
+                                    .py(px(7.0))
+                                    .rounded(px(12.0))
+                                    .bg(pill_bg)
+                                    .child(prompt_entity),
+                            )
+                            .child(
+                                div()
+                                    .id("vayu-ai-send")
+                                    .px(px(11.0))
+                                    .py(px(7.0))
+                                    .rounded(px(12.0))
+                                    .bg(hsla(DEEP_PINE_TEAL))
+                                    .hover(|s| s.bg(hsla(SAGE_OLIVE)))
+                                    .cursor_pointer()
+                                    .text_size(px(12.0))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(hsla(OBSIDIAN_INK))
+                                    .on_click(move |_, window, cx| {
+                                        let text = send_entity.read(cx).text().to_owned();
+                                        if !text.trim().is_empty() {
