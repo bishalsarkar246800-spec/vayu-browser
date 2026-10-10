@@ -586,3 +586,90 @@ impl RenderOnce for VayuAiDrawer {
                                             div()
                                                 .id("vayu-ai-local-11434")
                                                 .px(px(8.0))
+                                                .py(px(3.5))
+                                                .rounded(px(999.0))
+                                                .bg(pill_bg)
+                                                .hover(move |s| s.bg(pill_hover))
+                                                .cursor_pointer()
+                                                .text_size(px(10.5))
+                                                .text_color(muted)
+                                                .on_click(|_, window, _| {
+                                                    if save_local_endpoint("http://127.0.0.1:11434").is_ok() {
+                                                        let mut guard = shared_state().lock();
+                                                        guard.setup_open = false;
+                                                        guard.setup_dismissed = true;
+                                                        window.refresh();
+                                                    }
+                                                })
+                                                .child("Use Local :11434"),
+                                        )
+                                        .child(
+                                            div()
+                                                .id("vayu-ai-local-8080")
+                                                .px(px(8.0))
+                                                .py(px(3.5))
+                                                .rounded(px(999.0))
+                                                .bg(pill_bg)
+                                                .hover(move |s| s.bg(pill_hover))
+                                                .cursor_pointer()
+                                                .text_size(px(10.5))
+                                                .text_color(muted)
+                                                .on_click(|_, window, _| {
+                                                    if save_local_endpoint("http://127.0.0.1:8080/v1").is_ok() {
+                                                        let mut guard = shared_state().lock();
+                                                        guard.setup_open = false;
+                                                        guard.setup_dismissed = true;
+                                                        window.refresh();
+                                                    }
+                                                })
+                                                .child("Use Local :8080"),
+                                        ),
+                                ),
+                        )
+                    })
+                    .child(
+                        div()
+                            .id("vayu-ai-editorial-canvas")
+                            .relative()
+                            .flex_1()
+                            .min_h_0()
+                            .overflow_y_scroll()
+                            .flex()
+                            .flex_col()
+                            .gap(px(14.0))
+                            .children(entries.into_iter().enumerate().map(|(idx, entry)| {
+                                match entry {
+                                    AiEntry::Section { heading, body } => {
+                                        let copy_text = body.clone();
+                                        div()
+                                            .id(SharedString::from(format!("vayu-ai-sec-{idx}")))
+                                            .flex()
+                                            .flex_col()
+                                            .gap(px(6.0))
+                                            .child(
+                                                div()
+                                                    .flex()
+                                                    .items_center()
+                                                    .justify_between()
+                                                    .child(
+                                                        div()
+                                                            .text_size(px(11.5))
+                                                            .font_weight(FontWeight::SEMIBOLD)
+                                                            .text_color(accent)
+                                                            .child(heading),
+                                                    )
+                                                    .when_some(copy_text, |this, text| {
+                                                        this.child(
+                                                            div()
+                                                                .id(SharedString::from(format!(
+                                                                    "vayu-ai-copy-sec-{idx}"
+                                                                )))
+                                                                .px(px(6.0))
+                                                                .py(px(2.0))
+                                                                .rounded(px(6.0))
+                                                                .hover(move |s| s.bg(pill_hover))
+                                                                .cursor_pointer()
+                                                                .text_size(px(10.5))
+                                                                .text_color(muted)
+                                                                .on_click(move |_, _, cx| {
+                                                                    cx.write_to_clipboard(
