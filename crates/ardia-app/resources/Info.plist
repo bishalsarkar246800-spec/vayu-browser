@@ -32,7 +32,7 @@
 	<key>CFBundleExecutable</key>
 	<string>ardia</string>
 	<key>CFBundleIconFile</key>
-	<string>AppIcon</string>
+	<string>Vayu.icns</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.bishalsarkar.vayu</string>
 	<key>CFBundleInfoDictionaryVersion</key>
