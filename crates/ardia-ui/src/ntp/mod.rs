@@ -283,7 +283,7 @@ impl RenderOnce for Mark {
                         gpui::SharedString::from("vayu-emblem-float"),
                         Animation::new(Duration::from_millis(5200)).repeat(),
                         move |el, t| {
-                            let drift = 0.0;
+                            let drift = -1.4 * (0.5 - 0.5 * (t * std::f32::consts::TAU).cos());
                             el.top(px(tuck + drift))
                         },
                     )
