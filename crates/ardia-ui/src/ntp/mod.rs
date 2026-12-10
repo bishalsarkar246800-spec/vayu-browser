@@ -43,6 +43,16 @@ pub const HEADING_BLURB_WIDTH: f32 = 460.0;
 pub const HEADING_BLURB_LINE: f32 = 18.0;
 pub const INCOGNITO_BLURB: &str = "Pages you visit here aren't saved to your history. Cookies and site data are deleted when you close all Incognito windows.";
 
+pub fn vayu_mark_image() -> Arc<Image> {
+    static VAYU_MARK: OnceLock<Arc<Image>> = OnceLock::new();
+    Arc::clone(VAYU_MARK.get_or_init(|| {
+        Arc::new(Image::from_bytes(
+            ImageFormat::Png,
+            include_bytes!("../../assets/vayu_ntp_emblem.png").to_vec(),
+        ))
+    }))
+}
+
 pub fn mark_image() -> Arc<Image> {
     static MARK: OnceLock<Arc<Image>> = OnceLock::new();
     Arc::clone(MARK.get_or_init(|| {
