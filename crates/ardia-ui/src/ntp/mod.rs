@@ -43,22 +43,22 @@ pub const HEADING_BLURB_WIDTH: f32 = 460.0;
 pub const HEADING_BLURB_LINE: f32 = 18.0;
 pub const INCOGNITO_BLURB: &str = "Pages you visit here aren't saved to your history. Cookies and site data are deleted when you close all Incognito windows.";
 
-pub fn vayu_mark_image() -> Arc<Image> {
-    static VAYU_MARK: OnceLock<Arc<Image>> = OnceLock::new();
-    Arc::clone(VAYU_MARK.get_or_init(|| {
-        Arc::new(Image::from_bytes(
-            ImageFormat::Png,
-            include_bytes!("../../assets/vayu_ntp_emblem.png").to_vec(),
-        ))
-    }))
-}
-
 pub fn mark_image() -> Arc<Image> {
     static MARK: OnceLock<Arc<Image>> = OnceLock::new();
     Arc::clone(MARK.get_or_init(|| {
         Arc::new(Image::from_bytes(
             ImageFormat::Svg,
             include_bytes!("../../assets/ardia-mark.svg").to_vec(),
+        ))
+    }))
+}
+
+pub fn vayu_mark_image() -> Arc<Image> {
+    static VAYU_MARK: OnceLock<Arc<Image>> = OnceLock::new();
+    Arc::clone(VAYU_MARK.get_or_init(|| {
+        Arc::new(Image::from_bytes(
+            ImageFormat::Png,
+            include_bytes!("../../assets/vayu_ntp_emblem.png").to_vec(),
         ))
     }))
 }
@@ -251,28 +251,56 @@ impl RenderOnce for Mark {
         if seconds < INTRO_LENGTH {
             window.request_animation_frame();
         }
-        let color = self.color;
+        let _color = self.color;
+        let progress = if seconds < INTRO_LENGTH {
+            INTRO_SPRING.value(seconds - 0.04, 0.0).clamp(0.0, 1.0) as f32
+        } else {
+            1.0
+        };
+        let emblem_w = 152.0;
+        let emblem_h = 92.5;
+        let tuck = 0.0;
+        let box_w = emblem_w;
+        let box_h = emblem_h + tuck;
+        let box_x = self.at.x + (self.at.w - box_w) / 2.0;
+        let box_y = self.at.bottom() - emblem_h;
+        let rise_y = 0.0;
+        let alpha = (0.15 + 0.85 * progress).clamp(0.0, 1.0);
+        let emblem = img(vayu_mark_image())
+            .absolute()
+            .left_0()
+            .top(px(rise_y + tuck))
+            .w(px(emblem_w))
+            .h(px(emblem_h))
+            .opacity(alpha);
+        let animated_emblem =
+            if seconds >= INTRO_LENGTH && !cx.reduce_motion() && !crate::sidebar::motion_clock::still()
+            {
+                use gpui::{Animation, AnimationExt};
+                use std::time::Duration;
+                emblem
+                    .with_animation(
+                        gpui::SharedString::from("vayu-emblem-float"),
+                        Animation::new(Duration::from_millis(5200)).repeat(),
+                        move |el, t| {
+                            let drift = -1.4 * (0.5 - 0.5 * (t * std::f32::consts::TAU).cos());
+                            el.top(px(tuck + drift))
+                        },
+                    )
+                    .into_any_element()
+            } else {
+                emblem.into_any_element()
+            };
         div()
             .id("ntp-mark")
             .debug_selector(|| "ntp-mark".into())
             .absolute()
-            .left(px(self.at.x))
-            .top(px(self.at.y))
-            .w(px(self.at.w))
-            .h(px(self.at.h))
+            .left(px(box_x))
+            .top(px(box_y))
+            .w(px(box_w))
+            .h(px(box_h))
             .overflow_hidden()
-            .children(MarkLayer::PAINT_ORDER.iter().map(move |&layer| {
-                let (x, y) = if seconds < INTRO_LENGTH {
-                    intro_offsets(layer, seconds)
-                } else {
-                    (0.0, 0.0)
-                };
-                img(mark_layer(color, layer))
-                    .absolute()
-                    .left(px(x))
-                    .top(px(y))
-                    .size(px(MARK_SIZE))
-            }))
+            .child(animated_emblem)
     }
 }
 
@@ -431,6 +459,9 @@ pub fn new_tab_page(c: &Chrome, page: Rect, tab: &Tab, hero_covered: bool) -> An
         })
         .child(mark(c, tab, geometry.mark, page))
         .child(crate::omnibox::view::hero_bar(c, local, hero_covered))
+        .when(!incognito, |this| {
+            this.child(crate::vayu::touch_grass::VayuHub::new(c, page, local, tab))
+        })
         .child(extras::NtpExtrasLayer::new(
             c,
             page,
