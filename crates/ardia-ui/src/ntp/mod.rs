@@ -259,12 +259,12 @@ impl RenderOnce for Mark {
         };
         let emblem_w = 152.0;
         let emblem_h = 92.5;
-        let tuck = 0.0;
+        let tuck = 2.0;
         let box_w = emblem_w;
         let box_h = emblem_h + tuck;
         let box_x = self.at.x + (self.at.w - box_w) / 2.0;
         let box_y = self.at.bottom() - emblem_h;
-        let rise_y = 0.0;
+        let rise_y = emblem_h * (1.0 - progress);
         let alpha = (0.15 + 0.85 * progress).clamp(0.0, 1.0);
         let emblem = img(vayu_mark_image())
             .absolute()
@@ -283,7 +283,7 @@ impl RenderOnce for Mark {
                         gpui::SharedString::from("vayu-emblem-float"),
                         Animation::new(Duration::from_millis(5200)).repeat(),
                         move |el, t| {
-                            let drift = -1.4 * (0.5 - 0.5 * (t * std::f32::consts::TAU).cos());
+                            let drift = 0.0;
                             el.top(px(tuck + drift))
                         },
                     )
