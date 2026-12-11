@@ -372,3 +372,75 @@ impl RenderOnce for VayuHub {
                                     .shadow(notes_shadow)
                             })
                             .cursor_pointer()
+                            .text_size(px(12.0))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(ink)
+                            .on_click(move |_, window, cx| {
+                                toggle_notes.update(cx, |open, _| *open = !*open);
+                                window.refresh();
+                            })
+                            .child("Notes"),
+                    )
+                    .child(
+                        div()
+                            .id("vayu-hub-open-ai")
+                            .relative()
+                            .rounded(px(999.0))
+                            .cursor_pointer()
+                            .on_click(move |_, window, _| {
+                                crate::vayu::ai_drawer::toggle_global();
+                                window.refresh();
+                            })
+                            .child(vayu_luminous_ring(
+                                "vayu-ask-ai-pill-ring",
+                                999.0,
+                                self.dark,
+                                0.82,
+                            ))
+                            .child(
+                                div()
+                                    .relative()
+                                    .px(px(13.0))
+                                    .py(px(6.0))
+                                    .rounded(px(999.0))
+                                    .bg(ai_inner_bg)
+                                    .hover(move |s| s.bg(ai_hover_bg))
+                                    .text_size(px(12.0))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(ink)
+                                    .child("Ask AI ⌘⇧A"),
+                            ),
+                    ),
+            )
+            .when(notes_open, |this| {
+                this.child(
+                    vayu_liquid_glass_panel(14.0, self.dark)
+                        .w(px(hub_w.min(520.0)))
+                        .px(px(12.0))
+                        .py(px(8.0))
+                        .child(div().relative().child(scratch_entity)),
+                )
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn painterly_canvases_embed_valid_png_headers() {
+        assert!(canvas_image(true).bytes().starts_with(b"\x89PNG"));
+        assert!(canvas_image(false).bytes().starts_with(b"\x89PNG"));
+    }
+
+    #[test]
+    fn aura_color_cycles_smoothly_across_stops() {
+        let start = vayu_aura_color(0.0);
+        let mid = vayu_aura_color(1.0 / 3.0);
+        let end = vayu_aura_color(2.0 / 3.0);
+        assert!((start.r - SUNSET_CORAL.r).abs() < 1e-4);
+        assert!((mid.r - OCHRE_GOLD.r).abs() < 1e-4);
+        assert!((end.g - PINE_TEAL_GLOW.g).abs() < 1e-4);
+    }
+}
