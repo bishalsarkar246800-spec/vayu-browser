@@ -1046,35 +1046,60 @@ fn surface(c: &Chrome, variant: Variant) -> gpui::Div {
     } else {
         HERO_RADIUS
     };
-    let base = div()
-        .rounded(px(radius))
-        .bg(p.ntp_bar)
-        .border(px(HAIRLINE))
-        .border_color(p.ntp_bar_border);
     if variant.hero() {
         let glass_fill = hsla(if c.look.dark {
             RgbaColor::rgba8(22, 28, 27, 0.65)
         } else {
             RgbaColor::rgba8(247, 243, 232, 0.78)
         });
-        base.bg(glass_fill).p(px(HERO_INSET)).shadow(vec![
-            shadow(black.opacity(0.14), 2.0, 12.0),
-            shadow(black.opacity(0.06), 0.5, 2.0),
-        ])
-    } else {
-        base.shadow(vec![shadow(
+        let rim = hsla(if c.look.dark {
+            RgbaColor::white(0.16)
+        } else {
+            RgbaColor::white(0.65)
+        });
+        return div()
+            .rounded(px(radius))
+            .bg(glass_fill)
+            .border(px(HAIRLINE))
+            .border_color(rim)
+            .p(px(HERO_INSET))
+            .shadow(vec![
+                shadow(black.opacity(0.14), 2.0, 12.0),
+                shadow(black.opacity(0.06), 0.5, 2.0),
+            ]);
+    }
+    div()
+        .rounded(px(radius))
+        .bg(p.ntp_bar)
+        .border(px(HAIRLINE))
+        .border_color(p.ntp_bar_border)
+        .shadow(vec![shadow(
             black.opacity(c.look.theme.roles.panel_shadow_opacity),
             DIALOG_SHADOW_Y,
             DIALOG_SHADOW_BLUR,
         )])
-    }
 }
 
 pub fn hero_bar(c: &Chrome, bar: Rect, covered: bool) -> AnyElement {
     let shell = if covered {
         div().h(px(bar.h))
     } else {
-        surface(c, Variant::Hero)
+        div()
+            .relative()
+            .rounded(px(HERO_RADIUS))
+            .child(crate::vayu::touch_grass::vayu_luminous_ring(
+                "vayu-hero-bar-aura",
+                HERO_RADIUS,
+                c.look.dark,
+                0.92,
+            ))
+            .child(
+                surface(c, Variant::Hero)
+                    .relative()
+                    .overflow_hidden()
+                    .child(gpui::liquid_glass().absolute().inset_0().rounded(px(HERO_RADIUS)))
+                    .child(div().relative().child(body(c, Variant::Hero, None))),
+            )
     };
     shell
         .id("ntp-bar")
@@ -1092,7 +1117,6 @@ pub fn hero_bar(c: &Chrome, bar: Rect, covered: bool) -> AnyElement {
             c.window.id.clone(),
             crate::onboarding::tour::Anchor::CommandBar,
         ))
-        .when(!covered, |this| this.child(body(c, Variant::Hero, None)))
         .into_any_element()
 }
 
@@ -1167,11 +1191,22 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
                     }
                 })
         })
+        .when(variant.hero(), |this| {
+            this.child(crate::vayu::touch_grass::vayu_luminous_ring(
+                "vayu-hero-panel-aura",
+                radius,
+                c.look.dark,
+                1.0,
+            ))
+        })
         .child(
             div()
                 .relative()
                 .rounded(px(radius))
                 .overflow_hidden()
+                .when(variant.hero(), |this| {
+                    this.child(gpui::liquid_glass().absolute().inset_0().rounded(px(radius)))
+                })
                 .when_some(clip, |this, clip| {
                     this.flex_none()
                         .w(px(frame.width - 2.0 * HAIRLINE))
@@ -1181,7 +1216,7 @@ pub fn command_panel(c: &Chrome, panel: &CommandPanel) -> AnyElement {
                 .when_some(panel.scope.as_ref(), |this, scope| {
                     this.child(scope_pulse(c, scope, radius))
                 })
-                .child(body(c, variant, Some(panel))),
+                .child(div().relative().child(body(c, variant, Some(panel)))),
         )
         .children(menu)
         .into_any_element()
