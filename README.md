@@ -2,6 +2,26 @@
   <img src="apps/site/src/assets/app-icon.png" width="128" height="128" alt="Ardia's app icon">
 </p>
 
+<h1 align="center">Vayu Browser</h1>
+
+<p align="center">
+  <strong>Copyright (c) 2026 Bishal Sarkar</strong> · Built on upstream <strong>Ardia / ArdiaCore</strong> (GPL-3.0 &amp; Apache-2.0)<br>
+  macOS-first Chromium + GPUI browser featuring <strong>Liquid Glass UI</strong>, the <strong>Vayu Impasto</strong> &amp; <strong>Obsidian</strong> themes, a time-adaptive <strong>Touch Grass New Tab Canvas &amp; Vayu Hub</strong>, a zero-telemetry <strong>AI Page Assistant Drawer (<code>Cmd+Shift+A</code>)</strong>, and a live <strong>Privacy &amp; Memory Shield</strong> tuned for Apple Silicon.
+</p>
+
+## Original Features in Vayu
+
+- **macOS Liquid Glass &amp; Painterly Themes:** Native GPUI frosted glass chrome with specular highlights, **Vayu Impasto** light palette (`#F7F3E8`, `#6E8B57`, `#28594E`, `#E5B54F`, `#B5CEDB`), and **Liquid Glass Obsidian** dark mode.
+- **Dynamic "Touch Grass" New Tab Canvas &amp; Vayu Hub:** Sky tones adapt to local macOS time (**Morning Mist**, **Warm Daylight**, **Golden Sunset**, **Twilight Dusk**) with quick-pinned workspaces, persistent local Scratchpad notes, and live session stats.
+- **Built-in AI Page Assistant Drawer (`Cmd + Shift + A`):** Right-side Liquid Glass panel that extracts active page context and connects to a local `.env` `GEMINI_API_KEY` or local OpenAI-compatible/Ollama endpoint with zero external telemetry.
+- **Privacy &amp; Memory Shield Toolbar Pill:** Live tracker/ad counter + active RAM saved from background tab sleeping, with one-click idle tab sleep for 16GB Apple Silicon Macs.
+
+---
+
+### Upstream Ardia / ArdiaCore Attribution
+
+Vayu is built on the upstream **Ardia** and **ArdiaCore** browser architecture (`Copyright 2026 Mantra Patel`, dual-licensed under `LICENSE` [GPL-3.0] and `LICENSE.Apache-2.0` [Apache-2.0]). All upstream licenses and copyright notices are preserved intact in `LICENSE`, `LICENSE.Apache-2.0`, and `NOTICE`.
+
 <h1 align="center">Touch grass.</h1>
 
 <p align="center">
