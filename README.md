@@ -4,6 +4,14 @@
 
 # Vayu Browser
 
+<p align="center">
+  <a href="https://github.com/bishalsarkar246800-spec/vayu-browser/releases/latest">
+    <img src="https://img.shields.io/badge/Download%20for%20macOS-Apple%20Silicon%20(.dmg)-28594E?style=for-the-badge&logo=apple&logoColor=F7F3E8" alt="Download Vayu for macOS (Apple Silicon .dmg)" />
+  </a>
+</p>
+
+**Install:** Download `Vayu-macOS-AppleSilicon.dmg` from [GitHub Releases](https://github.com/bishalsarkar246800-spec/vayu-browser/releases/latest) → Open `.dmg` → Drag **Vayu** to **Applications**.
+
 **Native macOS Liquid Glass browser built with Rust, GPUI, and Chromium.**  
 *Painterly themes, time-adaptive Touch Grass New Tab Canvas, zero-telemetry AI Page Assistant, and Apple Silicon performance.*
 
