@@ -359,6 +359,13 @@ impl RenderOnce for IconButton {
             .items_center()
             .justify_center()
             .children(hover_fill(shown, fill, self.radius))
+            .when(shown.fill > 0.01 && enabled, |this| {
+                this.child(border_layer(
+                    gpui::white().opacity(shown.fill * 0.22),
+                    1.0,
+                    self.radius,
+                ))
+            })
             .when_some(context_menu, |this, handler| {
                 this.on_mouse_down(MouseButton::Right, move |event, window, cx| {
                     cx.stop_propagation();

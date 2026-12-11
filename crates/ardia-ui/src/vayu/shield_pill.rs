@@ -111,7 +111,7 @@ pub fn shield_pill(c: &Chrome) -> AnyElement {
         .rounded(px(PILL_HEIGHT / 2.0))
         .border(px(1.0))
         .border_color(gpui::transparent_black())
-        .hover(move |s| s.bg(hover_bg).bg(hover_bg))
+        .hover(move |s| s.bg(hover_bg).border_color(hover_border))
         .flex()
         .items_center()
         .gap(px(5.0))
