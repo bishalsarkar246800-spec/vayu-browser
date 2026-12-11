@@ -102,12 +102,19 @@ fn painted_with(
             this.child(outer_glow(px(row_look::chrome_radius()), glow))
         })
         .when(hoverable, |this| {
-            this.when_some(fill.hover.filter(|_| fade.is_none()), |this, hover| {
-                this.hover(move |style| style.bg(hover))
-            })
-            .when_some(fill.pressed, |this, pressed| {
-                this.active(move |style| style.bg(pressed))
-            })
+            let rim = if c.look.dark {
+                gpui::white().opacity(0.16)
+            } else {
+                gpui::black().opacity(0.08)
+            };
+            this.border(px(1.0))
+                .border_color(gpui::transparent_black())
+                .when_some(fill.hover.filter(|_| fade.is_none()), |this, hover| {
+                    this.hover(move |style| style.bg(hover).border_color(rim))
+                })
+                .when_some(fill.pressed, |this, pressed| {
+                    this.active(move |style| style.bg(pressed))
+                })
         })
 }
 
